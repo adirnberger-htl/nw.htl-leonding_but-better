@@ -61,6 +61,7 @@ step('Syntax-check JS files (node --check)', () => {
 const fixturesDir = path.join(__dirname, 'fixtures');
 const earlyJs = fs.readFileSync(path.join(rootDir, 'src/early.js'), 'utf8');
 const contentJs = fs.readFileSync(path.join(rootDir, 'src/content.js'), 'utf8');
+const aiBridgeJs = fs.readFileSync(path.join(rootDir, 'src/ai-bridge.js'), 'utf8');
 const themeCss = fs.readFileSync(path.join(rootDir, 'src/theme.css'), 'utf8');
 
 function injectExtension(html) {
@@ -74,6 +75,20 @@ function injectExtension(html) {
 
 const server = http.createServer((req, res) => {
   const urlObj = new URL(req.url || '/', 'http://127.0.0.1');
+  if (urlObj.pathname === '/mock-ai.html') {
+    const bridgePatched = aiBridgeJs.replace("host.includes('claude.ai')", "true");
+    const mockHtml = `<!DOCTYPE html><html><head><title>Mock AI</title></head><body>
+      <div class="ProseMirror" contenteditable="true" style="width:400px;height:60px;"></div>
+      <button aria-label="Send message" id="send-btn" style="width:40px;height:40px;" onclick="document.documentElement.setAttribute('data-sent-text', document.querySelector('.ProseMirror').textContent)">Send</button>
+      <script>
+        localStorage.setItem('nwPendingAiPrompt', JSON.stringify({ provider: 'claude', prompt: 'Hello OSI context from HTL Leonding', ts: Date.now() }));
+      </script>
+      <script>${bridgePatched}</script>
+    </body></html>`;
+    res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
+    res.end(mockHtml);
+    return;
+  }
   const reqPath = urlObj.pathname.replace(/^\/+/, '') || 'lecture.html';
   const mappedPath = reqPath === 'script/mGrundlagen/routing.html' ? 'lecture.html' : reqPath;
   const filePath = path.join(fixturesDir, mappedPath);
@@ -255,6 +270,13 @@ assert blue_px[2] > blue_px[0] + 60, f"Cisco blue lost blue hue: {blue_px}"
       { input: b64, encoding: 'utf8' }
     );
     assert.equal(pyCheck, '');
+  });
+
+  await asyncStep('Chromium: ai-bridge auto-fills composer & clicks Send with 1 click', async () => {
+    const dom = stripEmbeddedCode(
+      await dumpDom(`${baseUrl}/mock-ai.html`, ['--virtual-time-budget=3000'])
+    );
+    assert.match(dom, /data-sent-text="Hello OSI context from HTL Leonding"/, 'ai-bridge must fill composer and click Send automatically');
   });
 
   await asyncStep('Chromium: Original mode keeps page untouched and mounts top-right mode switch', async () => {

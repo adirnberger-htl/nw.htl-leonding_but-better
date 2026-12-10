@@ -9,6 +9,7 @@
     theme: 'system',
     width: 'default',
     pdfPreview: true,
+    aiProvider: 'claude',
   };
 
   // Prevent double execution
@@ -40,6 +41,7 @@
     copy: '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg>',
     check: '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>',
     sparkle: '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m12 3-1.912 5.813a2 2 0 0 1-1.275 1.275L3 12l5.813 1.912a2 2 0 0 1 1.275 1.275L12 21l1.912-5.813a2 2 0 0 1 1.275-1.275L21 12l-5.813-1.912a2 2 0 0 1-1.275-1.275L12 3Z"/></svg>',
+    chevron: '<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>',
   };
 
   function el(tag, attrs = {}, children = []) {
@@ -663,7 +665,7 @@
 
   async function launchAskAi(provider) {
     const fullPrompt = buildAiPrompt(24000);
-    await copyText(fullPrompt);
+    copyText(fullPrompt).catch(() => {});
 
     if (provider === 'claude') {
       await storePendingAiPrompt('claude', fullPrompt);
@@ -840,20 +842,26 @@
       [el('span', { innerHTML: ICONS.upload, style: 'display:inline-flex;' }), el('span', { textContent: 'Abgaben' })]
     );
 
+    let currentAi = prefs.aiProvider === 'gemini' ? 'gemini' : 'claude';
+    const aiLabel = () => (currentAi === 'gemini' ? 'Gemini' : 'Claude');
+
     const aiMenu = el('div', { className: 'nw-ai-menu', hidden: '' }, [
       el(
         'button',
         {
           type: 'button',
           className: 'nw-ai-item',
-          onClick: () => {
+          onClick: async () => {
+            currentAi = 'claude';
+            await savePrefs({ aiProvider: 'claude' });
+            aiBtn.title = 'One-click: Ask Claude about this page';
             closeAiMenu();
             launchAskAi('claude');
           },
         },
         [
           el('span', { className: 'nw-ai-item-title' }, ['Claude', el('span', { textContent: '↗', style: 'opacity:0.6;' })]),
-          el('span', { className: 'nw-ai-item-desc', textContent: 'Opens Claude & auto-sends page context' }),
+          el('span', { className: 'nw-ai-item-desc', textContent: 'Auto-sends page context' }),
         ]
       ),
       el(
@@ -861,30 +869,17 @@
         {
           type: 'button',
           className: 'nw-ai-item',
-          onClick: () => {
+          onClick: async () => {
+            currentAi = 'gemini';
+            await savePrefs({ aiProvider: 'gemini' });
+            aiBtn.title = 'One-click: Ask Gemini about this page';
             closeAiMenu();
             launchAskAi('gemini');
           },
         },
         [
           el('span', { className: 'nw-ai-item-title' }, ['Gemini', el('span', { textContent: '↗', style: 'opacity:0.6;' })]),
-          el('span', { className: 'nw-ai-item-desc', textContent: 'Opens Gemini & auto-sends page context' }),
-        ]
-      ),
-      el('div', { className: 'nw-ai-sep' }),
-      el(
-        'button',
-        {
-          type: 'button',
-          className: 'nw-ai-item',
-          onClick: () => {
-            closeAiMenu();
-            launchAskAi('copy');
-          },
-        },
-        [
-          el('span', { className: 'nw-ai-item-title', textContent: 'Copy page context' }),
-          el('span', { className: 'nw-ai-item-desc', textContent: 'Clean Markdown for any AI chat' }),
+          el('span', { className: 'nw-ai-item-desc', textContent: 'Auto-sends page context' }),
         ]
       ),
     ]);
@@ -894,26 +889,38 @@
       {
         type: 'button',
         className: 'nw-btn nw-btn-ai',
-        title: 'Ask Claude or Gemini about this page',
-        'aria-haspopup': 'menu',
-        'aria-expanded': 'false',
-        onClick: (e) => {
-          e.stopPropagation();
-          const willOpen = aiMenu.hasAttribute('hidden');
-          if (willOpen) {
-            aiMenu.removeAttribute('hidden');
-            aiBtn.setAttribute('aria-expanded', 'true');
-          } else {
-            closeAiMenu();
-          }
+        title: `One-click: Ask ${aiLabel()} about this page`,
+        onClick: () => {
+          closeAiMenu();
+          launchAskAi(currentAi);
         },
       },
       [el('span', { innerHTML: ICONS.sparkle, style: 'display:inline-flex;' }), el('span', { textContent: 'Ask AI' })]
     );
 
+    const aiCaretBtn = el('button', {
+      type: 'button',
+      className: 'nw-btn nw-btn-ai-caret',
+      title: 'Choose Claude or Gemini',
+      'aria-label': 'Choose AI provider',
+      'aria-haspopup': 'menu',
+      'aria-expanded': 'false',
+      innerHTML: ICONS.chevron,
+      onClick: (e) => {
+        e.stopPropagation();
+        const willOpen = aiMenu.hasAttribute('hidden');
+        if (willOpen) {
+          aiMenu.removeAttribute('hidden');
+          aiCaretBtn.setAttribute('aria-expanded', 'true');
+        } else {
+          closeAiMenu();
+        }
+      },
+    });
+
     function closeAiMenu() {
       aiMenu.setAttribute('hidden', '');
-      aiBtn.setAttribute('aria-expanded', 'false');
+      aiCaretBtn.setAttribute('aria-expanded', 'false');
     }
 
     document.addEventListener('click', (e) => {
@@ -925,7 +932,7 @@
       if (e.key === 'Escape') closeAiMenu();
     });
 
-    const aiWrap = el('div', { className: 'nw-ai-wrap' }, [aiBtn, aiMenu]);
+    const aiWrap = el('div', { className: 'nw-ai-wrap' }, [aiBtn, aiCaretBtn, aiMenu]);
 
     const bar = el('header', { className: 'nw-topbar' }, [
       el('div', { className: 'nw-topbar-left' }, leftItems),

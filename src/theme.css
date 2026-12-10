@@ -11,7 +11,7 @@ html[data-nw-modern="on"] {
   --nw-radius-md: 10px;
   --nw-radius-lg: 14px;
   --nw-topbar-h: 52px;
-  --nw-content-max: 900px;
+  --nw-content-max: 980px;
 
   color-scheme: dark;
   --nw-bg: #09090b;
@@ -77,7 +77,7 @@ html[data-nw-modern="on"][data-nw-theme="light"] {
 }
 
 html[data-nw-modern="on"][data-nw-width="wide"] {
-  --nw-content-max: 1180px;
+  --nw-content-max: 1240px;
 }
 
 /* Prevent FOUC before content.js finishes layout */
@@ -338,16 +338,33 @@ html[data-nw-modern="on"] ::-webkit-scrollbar-thumb:hover {
 .nw-ai-wrap {
   position: relative;
   display: inline-flex;
+  align-items: center;
 }
 
 .nw-btn-ai {
   color: var(--nw-text);
   border-color: var(--nw-border-strong);
   background: var(--nw-surface);
+  border-top-right-radius: 0;
+  border-bottom-right-radius: 0;
+  border-right: none;
+  padding: 0 9px;
+}
+
+.nw-btn-ai-caret {
+  width: 24px;
+  padding: 0;
+  justify-content: center;
+  border-top-left-radius: 0;
+  border-bottom-left-radius: 0;
+  border-color: var(--nw-border-strong);
+  background: var(--nw-surface);
+  color: var(--nw-text-muted);
 }
 
 .nw-btn-ai:hover,
-.nw-btn-ai[aria-expanded="true"] {
+.nw-btn-ai-caret:hover,
+.nw-btn-ai-caret[aria-expanded="true"] {
   border-color: var(--nw-accent-border);
   background: var(--nw-accent-soft);
   color: var(--nw-accent-hover);
@@ -357,7 +374,7 @@ html[data-nw-modern="on"] ::-webkit-scrollbar-thumb:hover {
   position: absolute;
   top: calc(100% + 6px);
   right: 0;
-  width: 236px;
+  width: 218px;
   padding: 5px;
   border-radius: var(--nw-radius-md);
   background: var(--nw-surface);
@@ -754,10 +771,9 @@ html[data-nw-modern="on"][data-nw-role="sidebar"] hr {
    ========================================================================== */
 
 .nw-page-layout {
-  display: flex;
-  justify-content: center;
-  gap: 36px;
-  max-width: calc(var(--nw-content-max) + 260px);
+  display: block;
+  width: 100%;
+  max-width: var(--nw-content-max);
   margin: 0 auto;
   padding: 36px 28px 80px;
 }
@@ -768,26 +784,26 @@ html[data-nw-role="frame-content"] .nw-page-layout {
 
 .nw-main {
   width: 100%;
-  max-width: var(--nw-content-max);
   min-width: 0;
 }
 
-/* Right-side Table of Contents */
+/* Right-margin Table of Contents — floats in empty outer margin on wide displays only, NEVER squishes content */
 .nw-toc {
-  width: 215px;
-  flex-shrink: 0;
   display: none;
 }
 
-@media (min-width: 1220px) {
-  .nw-toc {
+@media (min-width: 1520px) {
+  html:not([data-nw-width="wide"]) .nw-toc {
     display: block;
+    position: fixed;
+    top: calc(var(--nw-topbar-h) + 32px);
+    right: 22px;
+    width: 196px;
+    z-index: 40;
   }
 }
 
 .nw-toc-inner {
-  position: sticky;
-  top: calc(var(--nw-topbar-h) + 28px);
   max-height: calc(100vh - 110px);
   overflow-y: auto;
   padding-left: 14px;
