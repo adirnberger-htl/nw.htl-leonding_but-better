@@ -1,37 +1,52 @@
 # NW Leonding — Modern
 
-Browser extension (Chrome / Brave / Edge / Firefox MV3) that wraps `https://nw.htl-leonding.ac.at/` in a clean, minimal Linear/Notion-inspired interface — while keeping native HTTP Basic Auth, downloads, and links untouched.
+A clean, minimal dark & light browser extension for [`nw.htl-leonding.ac.at`](https://nw.htl-leonding.ac.at/).  
+Runs locally in your browser — your login (Basic Auth), downloads, and links stay completely untouched.
 
-## Features
+---
 
-- **Dark & Light Mode** (`Auto` / `Dark` / `Light`) with zero flash of unstyled legacy HTML
-- **Uniform Top-Right Controls**: instant Light/Dark toggle + locked **Modern UI / Original** pill in the exact same top-right position in both modes
-- **Ask AI (Claude & Gemini)**: extracts clean Markdown context from the current page and auto-fills & sends it into a new Claude or Gemini chat (also copies to clipboard as backup)
-- **Abgaben Shortcut**: 1-click access to `/abgaben/index.php` from the top bar, homescreen card, and `Ctrl+K` / `⌘K`
-- **Smart Dark-Mode Diagrams & Packet Tracer Images**: pixel-accurate true-HSL dark recoloring turns white canvases dark obsidian and neutralizes harsh yellow grouping ovals while preserving authentic Cisco blue icons & green/red status dots
-- **One-Click Code Copy**: `Copy` button on `<pre>` code blocks and click-to-copy on inline `<code>` snippets
-- **Frameset Upgrade & Apache Directory Explorer**: turns classic `<frameset>` pages into a resizable sidebar + content shell and upgrades `Index of /...` folders into a live-filterable file explorer
-- **File Badges, Inline PDF Preview & `Ctrl+K` / `⌘K` Search**: instant search across headings, links, and sidebar items, plus quick inline PDF previews
+## Quick Setup (30 seconds)
 
-## Install (30 seconds)
+### 1. Download
+Click the green **`<> Code`** button above → **`Download ZIP`** → unzip the folder.
 
-Clone this repository (or click **Code → Download ZIP** and unzip it):
-
+*(Or clone with git:)*
 ```bash
 git clone https://github.com/adirnberger-htl/nw.leonding-but-better.git
 ```
 
-### Chrome / Brave / Edge / Chromium
-1. Open `chrome://extensions` and enable **Developer mode** (top right)
-2. Click **Load unpacked** and select the `nw.leonding-but-better` folder
-3. Open `https://nw.htl-leonding.ac.at/`
+### 2. Load into your browser
 
-### Firefox
+**Chrome / Brave / Edge / Opera / Arc**
+1. Open `chrome://extensions`
+2. Turn on **Developer mode** (top right)
+3. Click **Load unpacked** and select the unzipped `nw.leonding-but-better` folder
+4. Open [`https://nw.htl-leonding.ac.at/`](https://nw.htl-leonding.ac.at/) — done!
+
+**Firefox**
 1. Open `about:debugging#/runtime/this-firefox`
-2. Click **Load Temporary Add-on…** and select `manifest.json` inside `nw.leonding-but-better`
+2. Click **Load Temporary Add-on…**
+3. Select `manifest.json` inside the unzipped folder
 
-## Verify locally
+---
 
+## Highlights
+
+- **Dark & Light Mode** — instant toggle in the top right (or `Auto` in the extension popup)
+- **Modern / Original Switch** — jump back to the unmodified page anytime with one click
+- **Ask AI (Claude & Gemini)** — 1-click button opens a new chat with full page context already loaded
+- **Abgaben Shortcut** — quick link to `/abgaben/index.php` in the top bar & homescreen
+- **Dark-Mode Diagrams & Packet Tracer** — adapts white-background screenshots & diagrams cleanly to dark mode without distorting Cisco colors
+- **One-Click Code Copy** — `Copy` button on code blocks + click-to-copy on inline commands
+- **Quick Search (`Ctrl+K` / `⌘K`)** — jump to any heading, file, or page instantly
+- **Smart Links & Previews** — external links open in a new tab with domain badges; PDFs get an inline `Preview` modal
+
+---
+
+## Updating
+
+If you cloned with git:
 ```bash
-node test/verify.mjs
+git pull
 ```
+Then open `chrome://extensions` and click the **Reload** icon on **NW Leonding — Modern**.
