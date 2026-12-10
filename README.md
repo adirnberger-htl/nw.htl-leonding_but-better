@@ -5,6 +5,20 @@ Runs locally in your browser — your login (Basic Auth), downloads, and links s
 
 ---
 
+## Preview
+
+![Dark Mode lecture view with dark-adapted Packet Tracer diagram, styled tables, code copy, and file badges](docs/screenshots/dark-mode.png)
+
+| Light Mode | Original (1-click switch) |
+| :---: | :---: |
+| ![Light Mode](docs/screenshots/light-mode.png) | ![Original Mode](docs/screenshots/original-mode.png) |
+
+| Directory Explorer | Quick Search (`Ctrl+K` / `⌘K`) |
+| :---: | :---: |
+| ![Directory Explorer](docs/screenshots/directory-explorer.png) | ![Quick Search](docs/screenshots/quick-search.png) |
+
+---
+
 ## Quick Setup (30 seconds)
 
 The **`release`** branch contains only the clean extension files (no tests or dev clutter).
@@ -28,9 +42,18 @@ Download [**`release.zip`**](https://github.com/adirnberger-htl/nw.htl-leonding_
 4. Open [`https://nw.htl-leonding.ac.at/`](https://nw.htl-leonding.ac.at/) — done!
 
 **Firefox**
-1. Open `about:debugging#/runtime/this-firefox`
-2. Click **Load Temporary Add-on…**
-3. Select `manifest.json` inside the folder
+- **Recommended (Firefox Add-ons Store):** Install directly from Mozilla Add-ons *(link coming once AMO review completes)* — auto-updates automatically.
+- **Manual / Temporary (Developer Mode):**
+  1. Open `about:debugging#/runtime/this-firefox`
+  2. Click **Load Temporary Add-on…**
+  3. Select `manifest.json` inside the folder
+
+---
+
+## License & Privacy
+
+- Licensed under the [MIT License](LICENSE).
+- See [PRIVACY.md](PRIVACY.md) for privacy details (zero tracking/analytics; everything runs locally).
 
 ---
 
