@@ -807,9 +807,9 @@
     }
 
     leftItems.push(
-      el('a', { className: 'nw-brand', href: '/' }, [
+      el('a', { className: 'nw-brand', href: '/', title: 'NW HTL Leonding — Home' }, [
         el('span', { className: 'nw-brand-mark' }, ['N', el('span', { textContent: 'W' })]),
-        el('span', { textContent: 'NW Leonding' }),
+        el('span', { textContent: 'Leonding' }),
       ])
     );
 
@@ -2153,7 +2153,7 @@
     host.id = 'nw-mode-switch-host';
     host.setAttribute('data-mode', enabled ? 'modern' : 'original');
     host.setAttribute('data-theme', enabled ? currentTheme : 'dark');
-    host.style.cssText = 'all:initial;position:fixed;top:11px;right:18px;z-index:2147483647;';
+    host.style.cssText = 'all:initial;position:fixed;top:11px;right:14px;z-index:2147483647;';
 
     const shadow = host.attachShadow ? host.attachShadow({ mode: 'open' }) : host;
     const style = document.createElement('style');
@@ -2163,27 +2163,29 @@
         --bg-hover: #1a1a20;
         --fg: #ededf0;
         --fg-muted: #b4b4be;
-        --border: rgba(255, 255, 255, 0.15);
+        --border: rgba(255, 255, 255, 0.09);
+        --border-strong: rgba(255, 255, 255, 0.15);
         --border-hover: rgba(129, 140, 248, 0.45);
         --dot: #818cf8;
         --dot-ring: rgba(129, 140, 248, 0.22);
-        --shadow: 0 2px 10px rgba(0, 0, 0, 0.24);
+        --shadow: none;
       }
       :host([data-theme="light"]) {
         --bg: #f7f7f9;
         --bg-hover: #efeff3;
         --fg: #111114;
         --fg-muted: #3f3f46;
-        --border: rgba(9, 9, 11, 0.16);
+        --border: rgba(9, 9, 11, 0.09);
+        --border-strong: rgba(9, 9, 11, 0.16);
         --border-hover: rgba(79, 70, 229, 0.35);
         --dot: #4f46e5;
         --dot-ring: rgba(79, 70, 229, 0.16);
-        --shadow: 0 1px 3px rgba(9, 9, 11, 0.08);
+        --shadow: none;
       }
       :host([data-mode="original"]) {
         --dot: #71717a;
         --dot-ring: rgba(113, 113, 122, 0.25);
-        --shadow: 0 6px 20px rgba(0, 0, 0, 0.3);
+        --shadow: 0 4px 16px rgba(0, 0, 0, 0.3);
       }
       .nw-controls-row {
         all: initial;
@@ -2209,13 +2211,13 @@
       }
       .nw-theme-btn:hover {
         background: var(--bg-hover);
-        border-color: var(--border-hover);
+        border-color: var(--border-strong);
         color: var(--fg);
       }
       .nw-mode-btn {
         all: initial;
         box-sizing: border-box;
-        width: 108px;
+        width: 100px;
         height: 30px;
         display: inline-flex;
         align-items: center;
@@ -2225,7 +2227,7 @@
         border-radius: 999px;
         background: var(--bg);
         color: var(--fg);
-        border: 1px solid var(--border);
+        border: 1px solid var(--border-strong);
         box-shadow: var(--shadow);
         font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
         font-size: 12.5px;
@@ -2276,7 +2278,7 @@
     const dot = document.createElement('span');
     dot.className = 'nw-mode-dot';
     const label = document.createElement('span');
-    label.textContent = enabled ? 'Modern UI' : 'Original';
+    label.textContent = enabled ? 'Modern' : 'Original';
     btn.appendChild(dot);
     btn.appendChild(label);
 
