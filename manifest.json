@@ -1,0 +1,64 @@
+{
+  "manifest_version": 3,
+  "name": "NW Leonding — Modern",
+  "version": "1.0.0",
+  "description": "Wraps nw.htl-leonding.ac.at in a clean, minimal Linear/Notion-inspired interface with dark mode, instant search, and file previews.",
+  "icons": {
+    "48": "icons/icon-48.png",
+    "128": "icons/icon-128.png"
+  },
+  "permissions": [
+    "storage"
+  ],
+  "action": {
+    "default_title": "NW Leonding — Modern",
+    "default_popup": "src/popup/popup.html",
+    "default_icon": {
+      "48": "icons/icon-48.png",
+      "128": "icons/icon-128.png"
+    }
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "https://nw.htl-leonding.ac.at/*",
+        "http://nw.htl-leonding.ac.at/*"
+      ],
+      "all_frames": true,
+      "run_at": "document_start",
+      "js": [
+        "src/early.js"
+      ],
+      "css": [
+        "src/theme.css"
+      ]
+    },
+    {
+      "matches": [
+        "https://nw.htl-leonding.ac.at/*",
+        "http://nw.htl-leonding.ac.at/*"
+      ],
+      "all_frames": true,
+      "run_at": "document_end",
+      "js": [
+        "src/content.js"
+      ]
+    },
+    {
+      "matches": [
+        "https://claude.ai/*",
+        "https://gemini.google.com/*"
+      ],
+      "run_at": "document_idle",
+      "js": [
+        "src/ai-bridge.js"
+      ]
+    }
+  ],
+  "browser_specific_settings": {
+    "gecko": {
+      "id": "nw-modern@htl-leonding.local",
+      "strict_min_version": "109.0"
+    }
+  }
+}
