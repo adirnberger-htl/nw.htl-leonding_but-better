@@ -995,6 +995,14 @@ html[data-nw-modern="on"] .nw-main a:not(.nw-shortcut-card):focus *:not(.nw-file
   -webkit-text-fill-color: currentColor !important;
 }
 
+html[data-nw-modern="on"] .nw-main a.nw-ext-link::after {
+  content: " ↗";
+  font-size: 0.78em;
+  opacity: 0.55;
+  display: inline-block;
+  text-decoration: none;
+}
+
 html[data-nw-modern="on"] .nw-main ul,
 html[data-nw-modern="on"] .nw-main ol {
   margin: 10px 0 18px !important;

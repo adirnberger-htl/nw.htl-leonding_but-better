@@ -1124,16 +1124,43 @@
     }
   }
 
+  function isExternalUrl(href) {
+    if (!href || href.startsWith('#') || href.startsWith('javascript:') || href.startsWith('mailto:') || href.startsWith('tel:')) {
+      return false;
+    }
+    try {
+      const url = new URL(href, window.location.href);
+      if (url.protocol !== 'http:' && url.protocol !== 'https:') return false;
+      return url.hostname.toLowerCase() !== window.location.hostname.toLowerCase();
+    } catch {
+      return false;
+    }
+  }
+
   function enhanceLinks(root, prefs, isSidebar = false) {
     const links = Array.from(root.querySelectorAll('a[href]'));
     for (const a of links) {
       if (a.dataset.nwLinkEnhanced || a.closest('.nw-topbar, .nw-toc')) continue;
       a.dataset.nwLinkEnhanced = '1';
 
-      // Skip image-only links
-      if (!a.textContent.trim() && a.querySelector('img')) continue;
-
       const href = a.getAttribute('href');
+      const hasText = Boolean(a.textContent.trim());
+
+      // Open all external links in a new tab safely
+      if (isExternalUrl(href)) {
+        a.setAttribute('target', '_blank');
+        const relTokens = new Set((a.getAttribute('rel') || '').split(/\s+/).filter(Boolean));
+        relTokens.add('noopener');
+        relTokens.add('noreferrer');
+        a.setAttribute('rel', Array.from(relTokens).join(' '));
+        if (hasText && !isSidebar) {
+          a.classList.add('nw-ext-link');
+        }
+      }
+
+      // Skip file badges on image-only links
+      if (!hasText && a.querySelector('img')) continue;
+
       const meta = getFileMeta(href);
       if (!meta) continue;
 
@@ -1782,7 +1809,7 @@
           if (item.kind === 'heading' && mainIframe && mainIframe.contentWindow) {
             mainIframe.contentWindow.postMessage({ type: 'nw:scroll-to', id: item.id }, '*');
           } else if (item.href) {
-            if (item.target === '_blank') {
+            if (item.target === '_blank' || isExternalUrl(item.href)) {
               window.open(item.href, '_blank', 'noopener,noreferrer');
             } else if (mainIframe) {
               mainIframe.src = item.href;
@@ -2035,7 +2062,11 @@
             const target = document.getElementById(item.id);
             if (target) target.scrollIntoView({ behavior: 'smooth', block: 'start' });
           } else if (item.href) {
-            window.location.href = item.href;
+            if (item.target === '_blank' || isExternalUrl(item.href)) {
+              window.open(item.href, '_blank', 'noopener,noreferrer');
+            } else {
+              window.location.href = item.href;
+            }
           }
         }
       );

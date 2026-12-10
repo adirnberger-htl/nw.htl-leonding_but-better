@@ -197,6 +197,8 @@ try {
     assert.match(dom, /class="nw-code-wrap"/, 'Code blocks should be wrapped with copy container');
     assert.match(dom, /class="nw-copy-btn"/, 'Code blocks should have Copy button');
     assert.match(dom, /nw-inline-copy/, 'Inline code snippets should be click-to-copy');
+    assert.match(dom, /href="https:\/\/de\.wikipedia\.org\/wiki\/OSI-Modell"[^>]*target="_blank"/, 'External links must open in new tab');
+    assert.doesNotMatch(dom, /href="index-dir\.html"[^>]*target="_blank"/, 'Internal links must stay in same tab');
   });
 
   await asyncStep('Chromium: professor a:hover CSS neutralized for readable links', async () => {
