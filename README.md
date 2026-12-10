@@ -13,18 +13,18 @@ The **`release`** branch contains only the clean extension files (no tests or de
 
 **Option A — Clone with git (recommended for easy updates):**
 ```bash
-git clone -b release --single-branch https://github.com/adirnberger-htl/nw.leonding-but-better.git nw-leonding-modern
+git clone -b release --single-branch https://github.com/adirnberger-htl/nw.htl-leonding_but-better.git nw-leonding-modern
 ```
 
 **Option B — Download ZIP:**  
-Download [**`release.zip`**](https://github.com/adirnberger-htl/nw.leonding-but-better/archive/refs/heads/release.zip) and unzip it.
+Download [**`release.zip`**](https://github.com/adirnberger-htl/nw.htl-leonding_but-better/archive/refs/heads/release.zip) and unzip it.
 
 ### 2. Load into your browser (Developer Mode)
 
 **Chrome / Brave / Edge / Opera / Arc**
 1. Open `chrome://extensions` (or `edge://extensions` / `brave://extensions`)
 2. Turn on **Developer mode** (top right)
-3. Click **Load unpacked** and select the `nw-leonding-modern` folder *(or the unzipped `nw.leonding-but-better-release` folder)*
+3. Click **Load unpacked** and select the `nw-leonding-modern` folder *(or the unzipped `nw.htl-leonding_but-better-release` folder)*
 4. Open [`https://nw.htl-leonding.ac.at/`](https://nw.htl-leonding.ac.at/) — done!
 
 **Firefox**
