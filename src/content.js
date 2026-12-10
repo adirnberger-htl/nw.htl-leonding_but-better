@@ -1148,7 +1148,7 @@
       const href = a.getAttribute('href');
       const hasText = Boolean(a.textContent.trim());
 
-      // Open all external links in a new tab safely
+      // Open all external links in a new tab safely + show clean domain info box
       if (isExternalUrl(href)) {
         a.setAttribute('target', '_blank');
         const relTokens = new Set((a.getAttribute('rel') || '').split(/\s+/).filter(Boolean));
@@ -1156,7 +1156,18 @@
         relTokens.add('noreferrer');
         a.setAttribute('rel', Array.from(relTokens).join(' '));
         if (hasText && !isSidebar) {
-          a.classList.add('nw-ext-link');
+          try {
+            const urlObj = new URL(href, window.location.href);
+            const domain = urlObj.hostname.replace(/^www\./i, '');
+            const hostChip = el('span', {
+              className: 'nw-ext-host',
+              textContent: `${domain} ↗`,
+              title: `Opens ${urlObj.href} in a new tab`,
+            });
+            a.insertAdjacentElement('afterend', hostChip);
+          } catch {
+            // ignore
+          }
         }
       }
 

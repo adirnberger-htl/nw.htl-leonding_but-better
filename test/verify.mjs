@@ -200,6 +200,7 @@ try {
     assert.match(dom, /class="nw-copy-btn"/, 'Code blocks should have Copy button');
     assert.match(dom, /nw-inline-copy/, 'Inline code snippets should be click-to-copy');
     assert.match(dom, /href="https:\/\/de\.wikipedia\.org\/wiki\/OSI-Modell"[^>]*target="_blank"/, 'External links must open in new tab');
+    assert.match(dom, /class="nw-ext-host"[^>]*>de\.wikipedia\.org ↗<\/span>/, 'External links must show destination domain info box');
     assert.doesNotMatch(dom, /href="index-dir\.html"[^>]*target="_blank"/, 'Internal links must stay in same tab');
   });
 

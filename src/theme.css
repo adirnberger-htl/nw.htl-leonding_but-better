@@ -1012,12 +1012,24 @@ html[data-nw-modern="on"] .nw-main a:not(.nw-shortcut-card):focus *:not(.nw-file
   -webkit-text-fill-color: currentColor !important;
 }
 
-html[data-nw-modern="on"] .nw-main a.nw-ext-link::after {
-  content: " ↗";
-  font-size: 0.78em;
-  opacity: 0.55;
-  display: inline-block;
-  text-decoration: none;
+.nw-ext-host {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  font-family: var(--nw-font-mono);
+  font-size: 10.5px;
+  font-weight: 500;
+  line-height: 1.45;
+  padding: 1px 6px;
+  margin-left: 6px;
+  border-radius: 4px;
+  background: var(--nw-surface);
+  border: 1px solid var(--nw-border);
+  color: var(--nw-text-muted);
+  vertical-align: middle;
+  text-decoration: none !important;
+  white-space: nowrap;
+  user-select: none;
 }
 
 html[data-nw-modern="on"] .nw-main ul,
