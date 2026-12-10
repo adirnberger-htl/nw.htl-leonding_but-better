@@ -975,44 +975,6 @@
     'size',
   ];
 
-  const LEGACY_STYLE_PROPS = [
-    'color',
-    'background',
-    'background-color',
-    'background-image',
-    'text-shadow',
-    'box-shadow',
-    'font-family',
-    '-webkit-text-fill-color',
-    'border-color',
-  ];
-
-  const LINK_EXTRA_PROPS = [
-    'opacity',
-    'filter',
-    'border',
-    'outline',
-  ];
-
-  function scrubRuleList(ruleList) {
-    if (!ruleList) return;
-    for (const rule of Array.from(ruleList)) {
-      if (rule.type === CSSRule.STYLE_RULE && rule.style) {
-        for (const prop of LEGACY_STYLE_PROPS) {
-          rule.style.removeProperty(prop);
-        }
-        if (rule.selectorText && /\ba\b|:hover|:link|:visited|:active|:focus/i.test(rule.selectorText)) {
-          for (const prop of LINK_EXTRA_PROPS) {
-            rule.style.removeProperty(prop);
-          }
-        }
-      }
-      if (rule.cssRules && rule.cssRules.length > 0) {
-        scrubRuleList(rule.cssRules);
-      }
-    }
-  }
-
   function neutralizeLegacyStylesheets() {
     const sheets = Array.from(document.styleSheets || []);
     for (const sheet of sheets) {
@@ -1023,9 +985,11 @@
         if (owner && owner.hasAttribute && owner.hasAttribute('data-nw-theme-style')) continue;
         if (owner && owner.textContent && owner.textContent.includes('data-nw-modern')) continue;
 
-        scrubRuleList(sheet.cssRules);
+        // Disable legacy page stylesheets completely in Modern mode so old fixed widths,
+        // floats, and colors can never break centering, nav bar rows, or contrast.
+        sheet.disabled = true;
       } catch {
-        // Cross-origin stylesheet — safely ignored
+        // Ignore inaccessible sheets
       }
     }
   }

@@ -86,6 +86,11 @@ html[data-nw-modern="on"][data-nw-ready="false"] body {
 }
 
 html[data-nw-modern="on"] {
+  width: 100% !important;
+  max-width: none !important;
+  min-width: 0 !important;
+  margin: 0 !important;
+  padding: 0 !important;
   background: var(--nw-bg) !important;
   color: var(--nw-text) !important;
   font-family: var(--nw-font-sans) !important;
@@ -104,8 +109,14 @@ html[data-nw-modern="on"] *::after {
 }
 
 html[data-nw-modern="on"] body {
+  width: 100% !important;
+  max-width: none !important;
+  min-width: 0 !important;
   margin: 0 !important;
   padding: 0 !important;
+  float: none !important;
+  position: static !important;
+  display: block !important;
   background: var(--nw-bg) !important;
   background-image: none !important;
   color: var(--nw-text) !important;
@@ -165,7 +176,7 @@ html[data-nw-modern="on"] ::-webkit-scrollbar-thumb:hover {
   margin: 0 !important;
   float: none !important;
   display: grid !important;
-  grid-template-columns: minmax(0, 1fr) auto minmax(150px, 1fr);
+  grid-template-columns: minmax(150px, 1fr) auto minmax(150px, 1fr);
   align-items: center;
   gap: 12px;
   padding: 0 16px !important;
@@ -825,22 +836,26 @@ html[data-nw-modern="on"][data-nw-role="sidebar"] hr {
    ========================================================================== */
 
 .nw-page-layout {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  width: 100%;
-  margin: 0 auto;
-  padding: 36px 28px 80px;
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: center !important;
+  width: 100% !important;
+  max-width: none !important;
+  margin: 0 !important;
+  padding: 36px 28px 80px !important;
+  float: none !important;
 }
 
 html[data-nw-role="frame-content"] .nw-page-layout {
-  padding-top: 28px;
+  padding-top: 28px !important;
 }
 
 .nw-main {
-  width: 100%;
-  max-width: var(--nw-content-max);
-  margin: 0 auto;
+  width: 100% !important;
+  max-width: var(--nw-content-max) !important;
+  margin: 0 auto !important;
+  padding: 0 !important;
+  float: none !important;
   min-width: 0;
 }
 

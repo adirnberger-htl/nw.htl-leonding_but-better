@@ -110,17 +110,16 @@ const server = http.createServer((req, res) => {
   if (urlObj.searchParams.get('checkHover') === '1') {
     const probe = `<script>window.addEventListener('load', () => {
       const styleEl = document.getElementById('prof-ugly-css');
-      const rules = Array.from(styleEl?.sheet?.cssRules || []);
-      const hoverRule = rules.find((r) => /a:hover/i.test(r.selectorText || ''));
-      const h1Rule = rules.find((r) => /^h1$/i.test((r.selectorText || '').trim()));
-      const mediaRule = rules.find((r) => r.type === CSSRule.MEDIA_RULE);
-      const nestedTitle = mediaRule ? Array.from(mediaRule.cssRules).find((r) => /\.title/i.test(r.selectorText || '')) : null;
-      const clean = Boolean(
-        hoverRule && !hoverRule.style.backgroundColor && !hoverRule.style.color &&
-        h1Rule && !h1Rule.style.backgroundColor && !h1Rule.style.color &&
-        nestedTitle && !nestedTitle.style.background && !nestedTitle.style.color
-      );
-      document.documentElement.setAttribute('data-nw-hover-clean', String(clean));
+      const disabled = Boolean(styleEl && styleEl.sheet && styleEl.sheet.disabled);
+      const vw = window.innerWidth;
+      const row1 = document.querySelector('.nw-topbar-row1')?.getBoundingClientRect();
+      const row2 = document.querySelector('.nw-topbar-path')?.getBoundingClientRect();
+      const centerBtns = document.querySelector('.nw-topbar-center')?.getBoundingClientRect();
+      const mainRect = document.querySelector('.nw-main')?.getBoundingClientRect();
+      const rowsFullWidth = Boolean(row1 && row2 && Math.abs(row1.width - vw) <= 20 && Math.abs(row2.width - row1.width) <= 2);
+      const btnsCentered = Boolean(centerBtns && Math.abs((centerBtns.left + centerBtns.right) / 2 - vw / 2) <= 12);
+      const mainCentered = Boolean(mainRect && Math.abs((mainRect.left + mainRect.right) / 2 - vw / 2) <= 12);
+      document.documentElement.setAttribute('data-nw-hover-clean', String(disabled && rowsFullWidth && btnsCentered && mainCentered));
     });</script>`;
     html = html.replace(/<\/head>/i, `${probe}</head>`);
   }
@@ -204,13 +203,10 @@ try {
     assert.doesNotMatch(dom, /href="index-dir\.html"[^>]*target="_blank"/, 'Internal links must stay in same tab');
   });
 
-  await asyncStep('Chromium: professor a:hover CSS neutralized for readable links', async () => {
-    const rawDom = await dumpDom(`${baseUrl}/lecture.html`);
-    // Verify our theme stylesheet is preserved and lecture page rendered cleanly
-    assert.match(rawDom, /data-nw-theme-style="1"/);
-    // Run an inline check via a small probe page to assert rule.style was stripped at runtime
-    const probeDom = await dumpDom(`${baseUrl}/lecture.html?checkHover=1`);
-    assert.match(probeDom, /data-nw-hover-clean="true"/, 'Conflicting a:hover background/color rules must be stripped');
+  await asyncStep('Chromium: legacy CSS disabled; both nav rows full-width; buttons & content dead-center', async () => {
+    const probeDom = await dumpDom(`${baseUrl}/lecture.html?checkHover=1`, ['--window-size=1280,800']);
+    assert.match(probeDom, /data-nw-theme-style="1"/);
+    assert.match(probeDom, /data-nw-hover-clean="true"/, 'Legacy CSS must be disabled and nav rows/buttons/content must be geometrically centered');
   });
 
   await asyncStep('Chromium: Apache directory index explorer', async () => {
