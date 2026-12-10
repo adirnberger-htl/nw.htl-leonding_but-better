@@ -1,6 +1,8 @@
 .DS_Store
 dist/
+web-ext-artifacts/
 node_modules/
 *.log
 *.zip
+*.xpi
 .idea/

@@ -24,25 +24,152 @@
   if (!isHtmlDocument()) return;
 
   // =========================================================================
-  // SVG Icons (static, minimal Lucide-style strokes)
+  // SVG Icons (safe DOM construction via createElementNS — zero innerHTML)
   // =========================================================================
-  const ICONS = {
-    search: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>',
-    sun: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>',
-    moon: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>',
-    sidebar: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="18" x="3" y="3" rx="2"/><path d="M9 3v18"/></svg>',
-    eye: '<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>',
-    folder: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h16a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.93a2 2 0 0 1-1.66-.9l-.82-1.2A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13c0 1.1.9 2 2 2Z"/></svg>',
-    file: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/></svg>',
-    up: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 14-4-4 4-4"/><path d="M5 10h11a4 4 0 1 1 0 8h-1"/></svg>',
-    close: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18M6 6l12 12"/></svg>',
-    external: '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 3h6v6"/><path d="M10 14 21 3"/><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/></svg>',
-    upload: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" x2="12" y1="3" y2="15"/></svg>',
-    copy: '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg>',
-    check: '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>',
-    sparkle: '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m12 3-1.912 5.813a2 2 0 0 1-1.275 1.275L3 12l5.813 1.912a2 2 0 0 1 1.275 1.275L12 21l1.912-5.813a2 2 0 0 1 1.275-1.275L21 12l-5.813-1.912a2 2 0 0 1-1.275-1.275L12 3Z"/></svg>',
-    chevron: '<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>',
+  const SVG_NS = 'http://www.w3.org/2000/svg';
+  const ICON_SPECS = {
+    search: {
+      size: 14,
+      shapes: [
+        ['circle', { cx: '11', cy: '11', r: '8' }],
+        ['path', { d: 'm21 21-4.3-4.3' }],
+      ],
+    },
+    sun: {
+      size: 14,
+      shapes: [
+        ['circle', { cx: '12', cy: '12', r: '4' }],
+        ['path', { d: 'M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41' }],
+      ],
+    },
+    moon: {
+      size: 14,
+      shapes: [['path', { d: 'M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z' }]],
+    },
+    sidebar: {
+      size: 14,
+      shapes: [
+        ['rect', { width: '18', height: '18', x: '3', y: '3', rx: '2' }],
+        ['path', { d: 'M9 3v18' }],
+      ],
+    },
+    eye: {
+      size: 11,
+      shapes: [
+        ['path', { d: 'M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z' }],
+        ['circle', { cx: '12', cy: '12', r: '3' }],
+      ],
+    },
+    folder: {
+      size: 15,
+      shapes: [
+        ['path', { d: 'M4 20h16a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.93a2 2 0 0 1-1.66-.9l-.82-1.2A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13c0 1.1.9 2 2 2Z' }],
+      ],
+    },
+    file: {
+      size: 15,
+      shapes: [
+        ['path', { d: 'M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z' }],
+        ['path', { d: 'M14 2v4a2 2 0 0 0 2 2h4' }],
+      ],
+    },
+    up: {
+      size: 15,
+      shapes: [
+        ['path', { d: 'm9 14-4-4 4-4' }],
+        ['path', { d: 'M5 10h11a4 4 0 1 1 0 8h-1' }],
+      ],
+    },
+    close: {
+      size: 14,
+      shapes: [['path', { d: 'M18 6 6 18M6 6l12 12' }]],
+    },
+    external: {
+      size: 13,
+      shapes: [
+        ['path', { d: 'M15 3h6v6' }],
+        ['path', { d: 'M10 14 21 3' }],
+        ['path', { d: 'M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6' }],
+      ],
+    },
+    upload: {
+      size: 14,
+      shapes: [
+        ['path', { d: 'M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4' }],
+        ['polyline', { points: '17 8 12 3 7 8' }],
+        ['line', { x1: '12', x2: '12', y1: '3', y2: '15' }],
+      ],
+    },
+    copy: {
+      size: 12,
+      shapes: [
+        ['rect', { width: '14', height: '14', x: '8', y: '8', rx: '2', ry: '2' }],
+        ['path', { d: 'M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2' }],
+      ],
+    },
+    check: {
+      size: 12,
+      strokeWidth: '2.2',
+      shapes: [['polyline', { points: '20 6 9 17 4 12' }]],
+    },
+    sparkle: {
+      size: 13,
+      shapes: [
+        ['path', { d: 'm12 3-1.912 5.813a2 2 0 0 1-1.275 1.275L3 12l5.813 1.912a2 2 0 0 1 1.275 1.275L12 21l1.912-5.813a2 2 0 0 1 1.275-1.275L21 12l-5.813-1.912a2 2 0 0 1-1.275-1.275L12 3Z' }],
+      ],
+    },
+    chevron: {
+      size: 11,
+      strokeWidth: '2.2',
+      shapes: [['path', { d: 'm6 9 6 6 6-6' }]],
+    },
   };
+
+  function createIcon(name) {
+    const spec = ICON_SPECS[name];
+    const svg = document.createElementNS(SVG_NS, 'svg');
+    if (!spec) return svg;
+    const size = String(spec.size);
+    svg.setAttribute('width', size);
+    svg.setAttribute('height', size);
+    svg.setAttribute('viewBox', '0 0 24 24');
+    svg.setAttribute('fill', 'none');
+    svg.setAttribute('stroke', 'currentColor');
+    svg.setAttribute('stroke-width', spec.strokeWidth || '2');
+    svg.setAttribute('stroke-linecap', 'round');
+    svg.setAttribute('stroke-linejoin', 'round');
+    for (const [tag, attrs] of spec.shapes) {
+      const child = document.createElementNS(SVG_NS, tag);
+      for (const [k, v] of Object.entries(attrs)) {
+        child.setAttribute(k, v);
+      }
+      svg.appendChild(child);
+    }
+    return svg;
+  }
+
+  function getPostMessageTargetOrigin() {
+    return window.location.origin && window.location.origin !== 'null'
+      ? window.location.origin
+      : '*';
+  }
+
+  function isTrustedMessageOrigin(eventOrigin) {
+    const ownOrigin = window.location.origin;
+    if (!ownOrigin || ownOrigin === 'null') return eventOrigin === 'null';
+    return eventOrigin === ownOrigin;
+  }
+
+  function isSafeMediaUrl(url, allowPngDataUrl = false) {
+    if (typeof url !== 'string' || !url.trim()) return false;
+    if (allowPngDataUrl && url.startsWith('data:image/png;base64,')) return true;
+    try {
+      const parsed = new URL(url, window.location.href);
+      return parsed.protocol === 'http:' || parsed.protocol === 'https:';
+    } catch {
+      return false;
+    }
+  }
 
   function el(tag, attrs = {}, children = []) {
     const node = document.createElement(tag);
@@ -50,7 +177,6 @@
       if (v === null || v === undefined) continue;
       if (k === 'className') node.className = v;
       else if (k === 'textContent') node.textContent = v;
-      else if (k === 'innerHTML') node.innerHTML = v;
       else if (k.startsWith('on') && typeof v === 'function') {
         node.addEventListener(k.slice(2).toLowerCase(), v);
       } else {
@@ -211,9 +337,10 @@
   // Modals: PDF Quick Preview & Image Lightbox
   // =========================================================================
   function openPdfPreview(url, title) {
+    if (!isSafeMediaUrl(url, false)) return;
     if (window !== window.top) {
       try {
-        window.top.postMessage({ type: 'nw:open-pdf', url, title }, '*');
+        window.top.postMessage({ type: 'nw:open-pdf', url, title }, getPostMessageTargetOrigin());
         return;
       } catch {
         // fallback to local modal
@@ -238,16 +365,19 @@
         target: '_blank',
         rel: 'noopener noreferrer',
       },
-      [el('span', { innerHTML: ICONS.external }), el('span', { textContent: 'Open tab' })]
+      [el('span', {}, [createIcon('external')]), el('span', { textContent: 'Open tab' })]
     );
 
-    const closeBtn = el('button', {
-      className: 'nw-btn nw-btn-icon nw-modal-close',
-      type: 'button',
-      'aria-label': 'Close preview',
-      innerHTML: ICONS.close,
-      onClick: closeActiveModal,
-    });
+    const closeBtn = el(
+      'button',
+      {
+        className: 'nw-btn nw-btn-icon nw-modal-close',
+        type: 'button',
+        'aria-label': 'Close preview',
+        onClick: closeActiveModal,
+      },
+      [createIcon('close')]
+    );
 
     const header = el('div', { className: 'nw-pdf-header' }, [
       el('div', { className: 'nw-pdf-title', textContent: title || url }),
@@ -266,9 +396,11 @@
   }
 
   function openImageLightbox(origSrc, alt, darkSrc = null) {
+    if (!isSafeMediaUrl(origSrc, false)) return;
+    const safeDarkSrc = isSafeMediaUrl(darkSrc, true) ? darkSrc : null;
     if (window !== window.top) {
       try {
-        window.top.postMessage({ type: 'nw:open-img', src: origSrc, alt, darkSrc }, '*');
+        window.top.postMessage({ type: 'nw:open-img', src: origSrc, alt, darkSrc: safeDarkSrc }, getPostMessageTargetOrigin());
         return;
       } catch {
         // fallback
@@ -276,7 +408,7 @@
     }
     closeActiveModal();
     const isCurrentlyDark = document.documentElement.getAttribute('data-nw-theme') !== 'light';
-    let showingDark = Boolean(darkSrc && isCurrentlyDark);
+    let showingDark = Boolean(safeDarkSrc && isCurrentlyDark);
     const backdrop = el('div', {
       className: 'nw-modal-backdrop nw-pdf-backdrop',
       'data-nw-modal': 'true',
@@ -286,11 +418,11 @@
     });
     const img = el('img', {
       className: 'nw-lightbox-img',
-      src: showingDark ? darkSrc : origSrc,
+      src: showingDark ? safeDarkSrc : origSrc,
       alt: alt || '',
     });
     const actions = [];
-    if (darkSrc) {
+    if (safeDarkSrc) {
       const toggleBtn = el('button', {
         type: 'button',
         className: 'nw-btn',
@@ -298,20 +430,23 @@
         onClick: (e) => {
           e.stopPropagation();
           showingDark = !showingDark;
-          img.src = showingDark ? darkSrc : origSrc;
+          img.src = showingDark ? safeDarkSrc : origSrc;
           toggleBtn.textContent = showingDark ? 'Original colors' : 'Dark theme colors';
         },
       });
       actions.push(toggleBtn);
     }
     actions.push(
-      el('button', {
-        type: 'button',
-        className: 'nw-btn nw-btn-icon nw-modal-close',
-        'aria-label': 'Close',
-        innerHTML: ICONS.close,
-        onClick: closeActiveModal,
-      })
+      el(
+        'button',
+        {
+          type: 'button',
+          className: 'nw-btn nw-btn-icon nw-modal-close',
+          'aria-label': 'Close',
+          onClick: closeActiveModal,
+        },
+        [createIcon('close')]
+      )
     );
     const wrap = el('div', { className: 'nw-lightbox-wrap' }, [
       el('div', { style: 'display:flex;gap:6px;' }, actions),
@@ -398,7 +533,7 @@
   function openCommandPalette(getItemsFn, onSelectItem) {
     if (window !== window.top) {
       try {
-        window.top.postMessage({ type: 'nw:open-cmd' }, '*');
+        window.top.postMessage({ type: 'nw:open-cmd' }, getPostMessageTargetOrigin());
         return;
       } catch {
         // fallback
@@ -429,7 +564,7 @@
     const resultsEl = el('div', { className: 'nw-cmd-results' });
 
     function renderResults() {
-      resultsEl.innerHTML = '';
+      resultsEl.replaceChildren();
       if (filtered.length === 0) {
         resultsEl.appendChild(el('div', { className: 'nw-cmd-empty', textContent: 'No matching links or sections.' }));
         return;
@@ -509,7 +644,7 @@
 
     const dialog = el('div', { className: 'nw-cmd-dialog' }, [
       el('div', { className: 'nw-cmd-input-wrap' }, [
-        el('span', { innerHTML: ICONS.search }),
+        el('span', {}, [createIcon('search')]),
         input,
         el('span', { className: 'nw-kbd', textContent: 'ESC' }),
       ]),
@@ -787,7 +922,7 @@
       },
       [
         el('span', { className: 'nw-btn-search-left' }, [
-          el('span', { innerHTML: ICONS.search }),
+          el('span', {}, [createIcon('search')]),
           el('span', { className: 'nw-btn-search-text', textContent: 'Search…' }),
         ]),
         el('span', { className: 'nw-kbd', textContent: isMac ? '⌘K' : 'Ctrl K' }),
@@ -797,14 +932,17 @@
     const leftItems = [];
     if (showSidebarToggle) {
       leftItems.push(
-        el('button', {
-          className: 'nw-btn nw-btn-icon',
-          type: 'button',
-          title: 'Toggle sidebar',
-          'aria-label': 'Toggle sidebar',
-          innerHTML: ICONS.sidebar,
-          onClick: onToggleSidebar,
-        })
+        el(
+          'button',
+          {
+            className: 'nw-btn nw-btn-icon',
+            type: 'button',
+            title: 'Toggle sidebar',
+            'aria-label': 'Toggle sidebar',
+            onClick: onToggleSidebar,
+          },
+          [createIcon('sidebar')]
+        )
       );
     }
 
@@ -838,7 +976,7 @@
         href: ABGABEN_URL,
         title: 'Zu den Abgaben (/abgaben/index.php)',
       },
-      [el('span', { innerHTML: ICONS.upload, style: 'display:inline-flex;' }), el('span', { textContent: 'Abgaben' })]
+      [el('span', { style: 'display:inline-flex;' }, [createIcon('upload')]), el('span', { textContent: 'Abgaben' })]
     );
 
     let currentAi = prefs.aiProvider === 'gemini' ? 'gemini' : 'claude';
@@ -894,28 +1032,31 @@
           launchAskAi(currentAi);
         },
       },
-      [el('span', { innerHTML: ICONS.sparkle, style: 'display:inline-flex;' }), el('span', { textContent: 'Ask AI' })]
+      [el('span', { style: 'display:inline-flex;' }, [createIcon('sparkle')]), el('span', { textContent: 'Ask AI' })]
     );
 
-    const aiCaretBtn = el('button', {
-      type: 'button',
-      className: 'nw-btn nw-btn-ai-caret',
-      title: 'Choose Claude or Gemini',
-      'aria-label': 'Choose AI provider',
-      'aria-haspopup': 'menu',
-      'aria-expanded': 'false',
-      innerHTML: ICONS.chevron,
-      onClick: (e) => {
-        e.stopPropagation();
-        const willOpen = aiMenu.hasAttribute('hidden');
-        if (willOpen) {
-          aiMenu.removeAttribute('hidden');
-          aiCaretBtn.setAttribute('aria-expanded', 'true');
-        } else {
-          closeAiMenu();
-        }
+    const aiCaretBtn = el(
+      'button',
+      {
+        type: 'button',
+        className: 'nw-btn nw-btn-ai-caret',
+        title: 'Choose Claude or Gemini',
+        'aria-label': 'Choose AI provider',
+        'aria-haspopup': 'menu',
+        'aria-expanded': 'false',
+        onClick: (e) => {
+          e.stopPropagation();
+          const willOpen = aiMenu.hasAttribute('hidden');
+          if (willOpen) {
+            aiMenu.removeAttribute('hidden');
+            aiCaretBtn.setAttribute('aria-expanded', 'true');
+          } else {
+            closeAiMenu();
+          }
+        },
       },
-    });
+      [createIcon('chevron')]
+    );
 
     function closeAiMenu() {
       aiMenu.setAttribute('hidden', '');
@@ -945,7 +1086,7 @@
     return {
       bar,
       updateBreadcrumbs(pathname, title) {
-        crumbSlot.innerHTML = '';
+        crumbSlot.replaceChildren();
         activeNav = buildBreadcrumbs(pathname, title);
         crumbSlot.appendChild(activeNav);
         scheduleFit();
@@ -1166,7 +1307,7 @@
                 openPdfPreview(absUrl, label);
               },
             },
-            [el('span', { innerHTML: ICONS.eye }), el('span', { textContent: 'Preview' })]
+            [el('span', {}, [createIcon('eye')]), el('span', { textContent: 'Preview' })]
           );
           badge.insertAdjacentElement('afterend', previewBtn);
         }
@@ -1437,7 +1578,7 @@
       pre.dataset.nwCodeEnhanced = '1';
 
       const wrap = el('div', { className: 'nw-code-wrap' });
-      const iconSpan = el('span', { innerHTML: ICONS.copy, style: 'display:inline-flex;' });
+      const iconSpan = el('span', { style: 'display:inline-flex;' }, [createIcon('copy')]);
       const labelSpan = el('span', { textContent: 'Copy' });
       let resetTimer = null;
 
@@ -1455,12 +1596,12 @@
             const ok = await copyText(text);
             if (!ok) return;
             copyBtn.classList.add('nw-copied');
-            iconSpan.innerHTML = ICONS.check;
+            iconSpan.replaceChildren(createIcon('check'));
             labelSpan.textContent = 'Copied';
             clearTimeout(resetTimer);
             resetTimer = setTimeout(() => {
               copyBtn.classList.remove('nw-copied');
-              iconSpan.innerHTML = ICONS.copy;
+              iconSpan.replaceChildren(createIcon('copy'));
               labelSpan.textContent = 'Copy';
             }, 1800);
           },
@@ -1641,7 +1782,7 @@
     const listWrap = el('div', { className: 'nw-dir-list' });
 
     function renderRows(query) {
-      listWrap.innerHTML = '';
+      listWrap.replaceChildren();
       listWrap.appendChild(
         el('div', { className: 'nw-dir-row nw-dir-head' }, [
           el('span', { textContent: 'Name' }),
@@ -1659,13 +1800,16 @@
       }
 
       for (const item of visible) {
-        const iconHtml = item.isParent ? ICONS.up : item.isDir ? ICONS.folder : ICONS.file;
+        const iconName = item.isParent ? 'up' : item.isDir ? 'folder' : 'file';
         const link = el('a', { href: item.href, textContent: item.name });
         const nameNodes = [
-          el('span', {
-            innerHTML: iconHtml,
-            style: `display:inline-flex;flex-shrink:0;color:${item.isDir ? 'var(--nw-accent)' : 'var(--nw-text-muted)'}`,
-          }),
+          el(
+            'span',
+            {
+              style: `display:inline-flex;flex-shrink:0;color:${item.isDir ? 'var(--nw-accent)' : 'var(--nw-text-muted)'}`,
+            },
+            [createIcon(iconName)]
+          ),
           link,
         ];
 
@@ -1686,7 +1830,7 @@
                     openPdfPreview(absUrl, item.name);
                   },
                 },
-                [el('span', { innerHTML: ICONS.eye }), el('span', { textContent: 'Preview' })]
+                [el('span', {}, [createIcon('eye')]), el('span', { textContent: 'Preview' })]
               )
             );
           }
@@ -1705,7 +1849,7 @@
     filterInput.addEventListener('input', () => renderRows(filterInput.value));
     renderRows('');
 
-    mainEl.innerHTML = '';
+    mainEl.replaceChildren();
     mainEl.appendChild(
       el('div', { className: 'nw-dir-header' }, [
         el('h1', { className: 'nw-dir-title', textContent: h1Text }),
@@ -1773,7 +1917,7 @@
       body = document.createElement('body');
       document.documentElement.appendChild(body);
     }
-    body.innerHTML = '';
+    body.replaceChildren();
 
     let sidebarBox = null;
     let mainIframe = null;
@@ -1784,7 +1928,7 @@
         () => [...frameSearchIndex.content, ...frameSearchIndex.sidebar],
         (item) => {
           if (item.kind === 'heading' && mainIframe && mainIframe.contentWindow) {
-            mainIframe.contentWindow.postMessage({ type: 'nw:scroll-to', id: item.id }, '*');
+            mainIframe.contentWindow.postMessage({ type: 'nw:scroll-to', id: item.id }, getPostMessageTargetOrigin());
           } else if (item.href) {
             if (item.target === '_blank' || isExternalUrl(item.href)) {
               window.open(item.href, '_blank', 'noopener,noreferrer');
@@ -1885,6 +2029,7 @@
 
     // Listen to child frames for breadcrumbs, search index, Cmd+K, PDF previews
     window.addEventListener('message', (e) => {
+      if (!isTrustedMessageOrigin(e.origin)) return;
       const msg = e.data;
       if (!msg || typeof msg !== 'object' || typeof msg.type !== 'string') return;
       if (msg.type === 'nw:frame-info') {
@@ -1959,14 +2104,14 @@
     // Report navigation items up to shell
     const items = collectPageItems(document.body, 'Sidebar');
     try {
-      window.top.postMessage({ type: 'nw:frame-info', role: 'sidebar', items }, '*');
+      window.top.postMessage({ type: 'nw:frame-info', role: 'sidebar', items }, getPostMessageTargetOrigin());
     } catch {
       // ignore
     }
 
     bindGlobalShortcuts(() => {
       try {
-        window.top.postMessage({ type: 'nw:open-cmd' }, '*');
+        window.top.postMessage({ type: 'nw:open-cmd' }, getPostMessageTargetOrigin());
       } catch {
         // ignore
       }
@@ -1991,7 +2136,7 @@
       },
       [
         el('div', { className: 'nw-shortcut-left' }, [
-          el('span', { className: 'nw-shortcut-icon', innerHTML: ICONS.upload }),
+          el('span', { className: 'nw-shortcut-icon' }, [createIcon('upload')]),
           el('div', {}, [
             el('div', { className: 'nw-shortcut-title', textContent: 'Abgaben' }),
             el('div', { className: 'nw-shortcut-sub', textContent: 'nw.htl-leonding.ac.at/abgaben/index.php' }),
@@ -2073,13 +2218,14 @@
             title: document.title || mainEl.querySelector('h1')?.textContent?.trim() || '',
             items,
           },
-          '*'
+          getPostMessageTargetOrigin()
         );
       } catch {
         // ignore
       }
 
       window.addEventListener('message', (e) => {
+        if (!isTrustedMessageOrigin(e.origin)) return;
         if (e.data && e.data.type === 'nw:scroll-to' && e.data.id) {
           const target = document.getElementById(e.data.id);
           if (target) target.scrollIntoView({ behavior: 'smooth', block: 'start' });
@@ -2088,7 +2234,7 @@
 
       bindGlobalShortcuts(() => {
         try {
-          window.top.postMessage({ type: 'nw:open-cmd' }, '*');
+          window.top.postMessage({ type: 'nw:open-cmd' }, getPostMessageTargetOrigin());
         } catch {
           openLocalCmd();
         }
@@ -2149,7 +2295,7 @@
     const shadow = host.shadowRoot;
     const themeBtn = shadow && shadow.querySelector('.nw-theme-btn');
     if (themeBtn) {
-      themeBtn.innerHTML = t === 'dark' ? ICONS.sun : ICONS.moon;
+      themeBtn.replaceChildren(createIcon(t === 'dark' ? 'sun' : 'moon'));
     }
   }
 
@@ -2270,10 +2416,10 @@
       themeBtn.className = 'nw-theme-btn';
       themeBtn.title = 'Switch light / dark theme';
       themeBtn.setAttribute('aria-label', 'Switch light / dark theme');
-      themeBtn.innerHTML = currentTheme === 'dark' ? ICONS.sun : ICONS.moon;
+      themeBtn.replaceChildren(createIcon(currentTheme === 'dark' ? 'sun' : 'moon'));
       themeBtn.addEventListener('click', async () => {
         currentTheme = currentTheme === 'dark' ? 'light' : 'dark';
-        themeBtn.innerHTML = currentTheme === 'dark' ? ICONS.sun : ICONS.moon;
+        themeBtn.replaceChildren(createIcon(currentTheme === 'dark' ? 'sun' : 'moon'));
         const next = await savePrefs({ theme: currentTheme });
         applyThemeAttrs(next);
         syncModeSwitchTheme(currentTheme);

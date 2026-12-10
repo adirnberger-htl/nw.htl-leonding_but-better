@@ -30,6 +30,16 @@ step('Validate manifest.json & referenced assets', () => {
   const manifest = JSON.parse(fs.readFileSync(manifestPath, 'utf8'));
   assert.equal(manifest.manifest_version, 3);
   assert.ok(manifest.content_scripts?.length >= 2);
+  assert.equal(
+    manifest.browser_specific_settings?.gecko?.id,
+    'nw-leonding-modern@adirnberger-htl.github.io',
+    'Permanent AMO gecko.id must be configured'
+  );
+  assert.ok(
+    Array.isArray(manifest.browser_specific_settings?.gecko?.data_collection_permissions?.required) &&
+      manifest.browser_specific_settings.gecko.data_collection_permissions.required.length > 0,
+    'AMO mandatory data_collection_permissions.required must be declared'
+  );
 
   const filesToCheck = [
     ...Object.values(manifest.icons || {}),
@@ -44,8 +54,8 @@ step('Validate manifest.json & referenced assets', () => {
   }
 });
 
-// 2. JS syntax check across all scripts
-step('Syntax-check JS files (node --check)', () => {
+// 2. JS syntax check & AMO innerHTML safety guard across all scripts
+step('Syntax-check JS files & verify zero innerHTML (AMO safety)', () => {
   const jsFiles = [
     'src/early.js',
     'src/content.js',
@@ -53,7 +63,10 @@ step('Syntax-check JS files (node --check)', () => {
     'src/popup/popup.js',
   ];
   for (const rel of jsFiles) {
-    execFileSync(process.execPath, ['--check', path.join(rootDir, rel)], { stdio: 'pipe' });
+    const full = path.join(rootDir, rel);
+    execFileSync(process.execPath, ['--check', full], { stdio: 'pipe' });
+    const src = fs.readFileSync(full, 'utf8');
+    assert.doesNotMatch(src, /\.innerHTML\b/, `Disallowed innerHTML found in ${rel} (breaks AMO linter)`);
   }
 });
 

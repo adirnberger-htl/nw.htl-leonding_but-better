@@ -61,8 +61,15 @@
       (document.body || document.documentElement).appendChild(pill);
     }
     const dotColor = tone === 'ok' ? '#34d399' : tone === 'warn' ? '#fbbf24' : '#818cf8';
-    pill.innerHTML = `<span style="width:7px;height:7px;border-radius:50%;background:${dotColor};flex-shrink:0;"></span><span></span>`;
-    pill.lastChild.textContent = text;
+    const dot = document.createElement('span');
+    dot.style.width = '7px';
+    dot.style.height = '7px';
+    dot.style.borderRadius = '50%';
+    dot.style.background = dotColor;
+    dot.style.flexShrink = '0';
+    const label = document.createElement('span');
+    label.textContent = text;
+    pill.replaceChildren(dot, label);
     pill.style.opacity = '1';
 
     if (pill._hideTimer) clearTimeout(pill._hideTimer);
@@ -190,7 +197,7 @@
     }
 
     // Method 3: Direct ProseMirror / Quill paragraph DOM insertion
-    el.innerHTML = '';
+    el.replaceChildren();
     for (const line of text.split('\n')) {
       const p = document.createElement('p');
       if (line) p.textContent = line;

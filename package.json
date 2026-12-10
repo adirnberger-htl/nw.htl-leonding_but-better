@@ -1,0 +1,16 @@
+{
+  "name": "nw-leonding-modern",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "license": "MIT",
+  "description": "Dev tooling for linting, testing, and packaging NW Leonding — Modern for Firefox Add-ons (AMO).",
+  "scripts": {
+    "test": "node test/verify.mjs",
+    "lint:firefox": "node scripts/build-firefox.mjs --lint-only",
+    "build:firefox": "node scripts/build-firefox.mjs"
+  },
+  "devDependencies": {
+    "web-ext": "^10.9.0"
+  }
+}
