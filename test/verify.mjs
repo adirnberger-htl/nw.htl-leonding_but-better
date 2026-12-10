@@ -169,6 +169,8 @@ try {
     assert.match(dom, /data-nw-ready="true"/);
     assert.match(dom, /data-nw-role="standalone"/);
     assert.match(dom, /class="nw-topbar"/);
+    assert.match(dom, /class="nw-topbar-row1"/, 'Top bar must have primary action row');
+    assert.match(dom, /class="nw-topbar-path"/, 'Top bar must have dedicated full-width path row');
     assert.match(dom, /class="nw-topbar-center"/, 'Action buttons must be centered in top bar');
     assert.match(dom, /href="https:\/\/nw\.htl-leonding\.ac\.at\/abgaben\/index\.php"/, 'Top bar must include Abgaben shortcut');
     assert.match(dom, /class="nw-btn nw-btn-ai"/, 'Top bar must include Ask AI button');
@@ -176,7 +178,7 @@ try {
     assert.match(dom, /Claude/, 'Ask AI menu must include Claude');
     assert.match(dom, /Gemini/, 'Ask AI menu must include Gemini');
     assert.match(dom, /id="nw-mode-switch-host"[^>]*data-mode="modern"/, 'Modern mode must mount fixed mode switch pill');
-    assert.match(dom, /top:\s*11px;\s*right:\s*14px/, 'Modern mode switch must sit at exact top-right bar slot');
+    assert.match(dom, /top:\s*9px;\s*right:\s*14px/, 'Modern mode switch must sit at exact top-right bar slot');
     assert.doesNotMatch(dom, />Raw</, 'Old Raw button must be removed');
     assert.doesNotMatch(dom, /<marquee/i, '<marquee> should be unwrapped');
     assert.doesNotMatch(dom, /bgcolor=/i, 'bgcolor attributes should be stripped');
@@ -286,7 +288,7 @@ assert blue_px[2] > blue_px[0] + 60, f"Cisco blue lost blue hue: {blue_px}"
     const dom = stripEmbeddedCode(await dumpDom(`${baseUrl}/lecture.html?rawMode=1`));
     assert.doesNotMatch(dom, /data-nw-modern="on"/, 'Original mode must not activate modern theme');
     assert.match(dom, /id="nw-mode-switch-host"[^>]*data-mode="original"/, 'Original mode must render same fixed mode switch pill');
-    assert.match(dom, /top:\s*11px;\s*right:\s*14px/, 'Mode switch overlay must align with exact top bar position');
+    assert.match(dom, /top:\s*9px;\s*right:\s*14px/, 'Mode switch overlay must align with exact top bar position');
   });
 } finally {
   server.close();

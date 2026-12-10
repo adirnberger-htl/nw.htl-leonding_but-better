@@ -817,7 +817,6 @@
 
     let activeNav = buildBreadcrumbs(initialPath || window.location.pathname, initialTitle || document.title);
     const crumbSlot = el('div', { className: 'nw-crumb-slot' }, [activeNav]);
-    leftItems.push(crumbSlot);
 
     const scheduleFit = () => {
       requestAnimationFrame(() => fitBreadcrumbs(activeNav));
@@ -935,9 +934,12 @@
     const aiWrap = el('div', { className: 'nw-ai-wrap' }, [aiBtn, aiCaretBtn, aiMenu]);
 
     const bar = el('header', { className: 'nw-topbar' }, [
-      el('div', { className: 'nw-topbar-left' }, leftItems),
-      el('div', { className: 'nw-topbar-center' }, [abgabenBtn, aiWrap, searchBtn]),
-      el('div', { className: 'nw-topbar-spacer', 'aria-hidden': 'true' }),
+      el('div', { className: 'nw-topbar-row1' }, [
+        el('div', { className: 'nw-topbar-left' }, leftItems),
+        el('div', { className: 'nw-topbar-center' }, [abgabenBtn, aiWrap, searchBtn]),
+        el('div', { className: 'nw-topbar-spacer', 'aria-hidden': 'true' }),
+      ]),
+      el('div', { className: 'nw-topbar-path' }, [crumbSlot]),
     ]);
 
     return {
@@ -2187,7 +2189,7 @@
     host.id = 'nw-mode-switch-host';
     host.setAttribute('data-mode', enabled ? 'modern' : 'original');
     host.setAttribute('data-theme', enabled ? currentTheme : 'dark');
-    host.style.cssText = 'all:initial;position:fixed;top:11px;right:14px;z-index:2147483647;';
+    host.style.cssText = 'all:initial;position:fixed;top:9px;right:14px;z-index:2147483647;';
 
     const shadow = host.attachShadow ? host.attachShadow({ mode: 'open' }) : host;
     const style = document.createElement('style');
