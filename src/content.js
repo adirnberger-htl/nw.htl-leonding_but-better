@@ -2200,7 +2200,7 @@
     host.id = 'nw-mode-switch-host';
     host.setAttribute('data-mode', enabled ? 'modern' : 'original');
     host.setAttribute('data-theme', enabled ? currentTheme : 'dark');
-    host.style.cssText = 'all:initial;position:fixed;top:9px;right:14px;z-index:2147483647;';
+    host.style.cssText = 'all:initial;position:fixed;top:8px;right:16px;z-index:2147483647;';
 
     const shadow = host.attachShadow ? host.attachShadow({ mode: 'open' }) : host;
     const style = document.createElement('style');
