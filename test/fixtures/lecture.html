@@ -1,0 +1,58 @@
+<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 4.01 Transitional//EN">
+<html>
+<head>
+  <title>01 OSI Modell &amp; TCP/IP</title>
+  <style id="prof-ugly-css">
+    h1 { background-color: #ffffff !important; color: #000080 !important; }
+    @media screen {
+      .title { background: #ffff00 !important; color: #ffffff !important; }
+    }
+    a:hover { background-color: #ffffff !important; color: #ffffff !important; }
+    a:visited { color: #000000 !important; }
+  </style>
+</head>
+<body bgcolor="#ffffcc" text="#000000">
+  <center><h1><font face="Times New Roman" color="#800000" size="6">Netzwerktechnik — Kapitel 1</font></h1></center>
+  <marquee>Wichtig: Test am Freitag!</marquee>
+  <p style="color: #000000; font-family: 'Comic Sans MS';">
+    Das <b>OSI-Referenzmodell</b> teilt Netzwerkkommunikation in 7 Schichten.
+  </p>
+
+  <h2>Unterlagen &amp; Downloads</h2>
+  <ul>
+    <li><a href="kapitel1-osi.pdf">Kapitel 1 Skriptum</a></li>
+    <li><a href="uebung-subnetting.zip">Subnetting Uebung</a></li>
+    <li><a href="beispiele/socket_server.java">Socket Server Beispiel</a></li>
+  </ul>
+
+  <h2 id="tcp">OSI Schichten Uebersicht</h2>
+  <table border="2" cellpadding="6" cellspacing="0" bgcolor="#ffffff" width="900">
+    <thead>
+      <tr><th>Layer</th><th>Name</th><th>Protokolle</th></tr>
+    </thead>
+    <tbody>
+      <tr><td>7</td><td>Application</td><td>HTTP, DNS, SSH</td></tr>
+      <tr><td>4</td><td>Transport</td><td>TCP, UDP</td></tr>
+      <tr><td>3</td><td>Network</td><td>IPv4, IPv6, ICMP</td></tr>
+    </tbody>
+  </table>
+
+  <h2>Layout Wrapper Test</h2>
+  <table border="1" width="800">
+    <tr>
+      <td><p>Paragraph 1 inside layout table.</p><p>Paragraph 2.</p><p>Paragraph 3.</p></td>
+      <td><table><tr><td>Nested</td></tr></table></td>
+    </tr>
+  </table>
+
+  <h3>Zusammenfassung</h3>
+  <p>Befehl testen mit <code>ip addr show</code> oder:</p>
+  <pre>ping -c 4 192.168.1.1
+traceroute nw.htl-leonding.ac.at</pre>
+  <img width="240" height="80" alt="OSI Diagram" src="data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='240' height='80'><text x='10' y='40' fill='black'>Layer 7</text></svg>">
+  <img width="240" height="80" alt="Cisco Packet Tracer" src="data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='240' height='80'><rect width='240' height='80' fill='white'/><ellipse cx='60' cy='40' rx='50' ry='32' fill='%23ffff99'/><rect x='25' y='20' width='40' height='36' fill='%232563eb'/><circle cx='140' cy='40' r='22' fill='%2316a34a'/><rect x='175' y='20' width='45' height='40' fill='%23ffff00'/></svg>">
+  <img width="240" height="80" alt="Dark Terminal" src="data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='240' height='80'><rect width='240' height='80' fill='%23111111'/><text x='10' y='40' fill='white'>route -n</text></svg>">
+  <svg width="200" height="60" viewBox="0 0 200 60"><rect width="200" height="60" style="fill:#ff0000;color:#0000ff"/></svg>
+  <p>Alle Unterlagen sind auch im <a href="index-dir.html">Dateiarchiv</a> verfuegbar.</p>
+</body>
+</html>

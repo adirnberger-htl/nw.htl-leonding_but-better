@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>NW Leonding — Modern</title>
+  <link rel="stylesheet" href="popup.css">
+</head>
+<body>
+  <div class="popup">
+    <header class="header">
+      <div class="brand">
+        <span class="mark">N<span>W</span></span>
+        <div>
+          <div class="title">NW Leonding</div>
+          <div class="subtitle">Modern wrapper</div>
+        </div>
+      </div>
+      <label class="switch" title="Enable or disable modern UI">
+        <input type="checkbox" id="toggle-enabled" checked>
+        <span class="slider"></span>
+      </label>
+    </header>
+
+    <div class="divider"></div>
+
+    <section class="section" id="controls">
+      <div class="field">
+        <span class="label">Appearance</span>
+        <div class="segmented" role="radiogroup" aria-label="Theme">
+          <button type="button" class="seg-btn" data-theme="system">Auto</button>
+          <button type="button" class="seg-btn" data-theme="dark">Dark</button>
+          <button type="button" class="seg-btn" data-theme="light">Light</button>
+        </div>
+      </div>
+
+      <div class="field">
+        <span class="label">Page width</span>
+        <div class="segmented" role="radiogroup" aria-label="Reading width">
+          <button type="button" class="seg-btn" data-width="default">Focused</button>
+          <button type="button" class="seg-btn" data-width="wide">Wide</button>
+        </div>
+      </div>
+
+      <label class="row-toggle">
+        <div>
+          <div class="row-title">Inline PDF preview</div>
+          <div class="row-desc">Add quick preview button beside PDFs</div>
+        </div>
+        <span class="switch">
+          <input type="checkbox" id="toggle-pdf" checked>
+          <span class="slider"></span>
+        </span>
+      </label>
+    </section>
+
+    <footer class="footer">
+      <a href="https://nw.htl-leonding.ac.at/" target="_blank" rel="noopener noreferrer" class="open-link">
+        Open nw.htl-leonding.ac.at ↗
+      </a>
+      <span class="hint">Ctrl+K / ⌘K to search</span>
+    </footer>
+  </div>
+  <script src="popup.js"></script>
+</body>
+</html>
