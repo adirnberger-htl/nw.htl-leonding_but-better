@@ -936,7 +936,8 @@
 
     const bar = el('header', { className: 'nw-topbar' }, [
       el('div', { className: 'nw-topbar-left' }, leftItems),
-      el('div', { className: 'nw-topbar-right' }, [abgabenBtn, aiWrap, searchBtn]),
+      el('div', { className: 'nw-topbar-center' }, [abgabenBtn, aiWrap, searchBtn]),
+      el('div', { className: 'nw-topbar-spacer', 'aria-hidden': 'true' }),
     ]);
 
     return {
@@ -2023,12 +2024,7 @@
       }
     }
 
-    const layoutChildren = [mainEl];
-    if (!isDir) {
-      const toc = buildToc(mainEl);
-      if (toc) layoutChildren.push(toc);
-    }
-    const layout = el('div', { className: 'nw-page-layout' }, layoutChildren);
+    const layout = el('div', { className: 'nw-page-layout' }, [mainEl]);
 
     let topBar = null;
     const openLocalCmd = () => {

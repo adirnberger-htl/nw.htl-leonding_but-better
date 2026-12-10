@@ -11,7 +11,7 @@ html[data-nw-modern="on"] {
   --nw-radius-md: 10px;
   --nw-radius-lg: 14px;
   --nw-topbar-h: 52px;
-  --nw-content-max: 980px;
+  --nw-content-max: 1120px;
 
   color-scheme: dark;
   --nw-bg: #09090b;
@@ -77,7 +77,7 @@ html[data-nw-modern="on"][data-nw-theme="light"] {
 }
 
 html[data-nw-modern="on"][data-nw-width="wide"] {
-  --nw-content-max: 1240px;
+  --nw-content-max: 1380px;
 }
 
 /* Prevent FOUC before content.js finishes layout */
@@ -144,11 +144,11 @@ html[data-nw-modern="on"] ::-webkit-scrollbar-thumb:hover {
   top: 0;
   z-index: 900;
   height: var(--nw-topbar-h);
-  display: flex;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(150px, 1fr);
   align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-  padding: 0 156px 0 14px;
+  gap: 12px;
+  padding: 0 14px;
   background: var(--nw-glass);
   backdrop-filter: blur(14px) saturate(160%);
   -webkit-backdrop-filter: blur(14px) saturate(160%);
@@ -161,7 +161,21 @@ html[data-nw-modern="on"] ::-webkit-scrollbar-thumb:hover {
   align-items: center;
   gap: 4px;
   min-width: 0;
-  flex: 1;
+}
+
+.nw-topbar-center {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  justify-self: center;
+  flex-shrink: 0;
+}
+
+.nw-topbar-spacer {
+  min-width: 146px;
+  height: 1px;
+  pointer-events: none;
 }
 
 .nw-brand {
@@ -785,29 +799,6 @@ html[data-nw-role="frame-content"] .nw-page-layout {
 .nw-main {
   width: 100%;
   min-width: 0;
-}
-
-/* Right-margin Table of Contents — floats in empty outer margin on wide displays only, NEVER squishes content */
-.nw-toc {
-  display: none;
-}
-
-@media (min-width: 1520px) {
-  html:not([data-nw-width="wide"]) .nw-toc {
-    display: block;
-    position: fixed;
-    top: calc(var(--nw-topbar-h) + 32px);
-    right: 22px;
-    width: 196px;
-    z-index: 40;
-  }
-}
-
-.nw-toc-inner {
-  max-height: calc(100vh - 110px);
-  overflow-y: auto;
-  padding-left: 14px;
-  border-left: 1px solid var(--nw-border);
 }
 
 html[data-nw-role="frame-content"] .nw-toc-inner {
@@ -1700,6 +1691,13 @@ html[data-nw-modern="on"] .nw-main table.nw-data-table tbody tr:hover td {
   .nw-btn-search-text,
   .nw-kbd {
     display: none;
+  }
+}
+
+@media (max-width: 820px) {
+  .nw-topbar {
+    grid-template-columns: minmax(0, 1fr) auto 144px;
+    gap: 8px;
   }
 }
 

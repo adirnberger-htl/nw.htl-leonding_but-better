@@ -169,6 +169,7 @@ try {
     assert.match(dom, /data-nw-ready="true"/);
     assert.match(dom, /data-nw-role="standalone"/);
     assert.match(dom, /class="nw-topbar"/);
+    assert.match(dom, /class="nw-topbar-center"/, 'Action buttons must be centered in top bar');
     assert.match(dom, /href="https:\/\/nw\.htl-leonding\.ac\.at\/abgaben\/index\.php"/, 'Top bar must include Abgaben shortcut');
     assert.match(dom, /class="nw-btn nw-btn-ai"/, 'Top bar must include Ask AI button');
     assert.match(dom, /class="nw-ai-menu"/, 'Ask AI menu with Claude and Gemini options must render');
@@ -186,7 +187,7 @@ try {
     assert.match(dom, /nw-badge-zip/, 'ZIP badge should be added');
     assert.match(dom, /nw-badge-code/, 'JAVA code badge should be added');
     assert.match(dom, /nw-preview-btn/, 'Inline PDF preview button should be added');
-    assert.match(dom, /class="nw-toc"/, 'Auto Table of Contents should render');
+    assert.doesNotMatch(dom, /class="nw-toc"/, 'Side ToC must be removed so page is never squished');
     assert.match(dom, /nw-diagram-img/, 'Diagram images should get crisp backing class');
     assert.match(dom, /nw-img-recolored/, 'Light diagrams & Packet Tracer screenshots should be pixel-recolored for dark mode');
     assert.match(dom, /data-nw-dark-src="data:image\/png;base64,/, 'Recolored dark PNG data URL should be cached');
