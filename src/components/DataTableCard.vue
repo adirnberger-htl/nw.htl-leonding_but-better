@@ -79,36 +79,36 @@ onMounted(mountLayoutTable);
 <template>
   <div
     v-if="data.isData"
-    class="nw-table-wrap overflow-hidden rounded-xl border"
-    style="background: var(--nw-bg-subtle); border-color: var(--nw-border-strong);"
+    class="nw-table-wrap overflow-hidden rounded-lg border"
+    style="background: var(--nw-surface); border-color: var(--nw-border);"
     @click="handleTableClick"
   >
     <div
       v-if="data.rows.length >= 6"
-      class="flex items-center justify-between gap-3 border-b px-4 py-2.5"
+      class="flex items-center justify-between gap-3 border-b px-3 py-1.5"
       style="background: var(--nw-surface-elevated); border-color: var(--nw-border);"
     >
-      <div class="flex items-center gap-2 text-xs font-medium" style="color: var(--nw-text-secondary);">
+      <div class="flex items-center gap-1.5 text-xs font-medium" style="color: var(--nw-text-secondary);">
         <Table2 class="h-3.5 w-3.5" style="color: var(--nw-accent);" />
         <span>{{ filteredRows.length }} rows</span>
       </div>
       <div
-        class="flex items-center gap-2 rounded-lg border px-2.5 py-1"
+        class="flex items-center gap-1.5 rounded-md border px-2 py-0.5"
         style="background: var(--nw-bg); border-color: var(--nw-border);"
       >
-        <Search class="h-3.5 w-3.5" style="color: var(--nw-text-muted);" />
+        <Search class="h-3 w-3" style="color: var(--nw-text-muted);" />
         <input
           v-model="filterQuery"
           type="search"
           placeholder="Filter rows..."
-          class="w-40 bg-transparent text-xs outline-none"
+          class="w-36 bg-transparent text-xs outline-none"
           style="color: var(--nw-text);"
         />
       </div>
     </div>
 
     <div class="overflow-x-auto">
-      <table class="nw-data-table w-full border-collapse text-left text-sm">
+      <table class="nw-data-table w-full border-collapse text-left text-[13px]">
         <thead v-if="data.headers.length > 0">
           <tr
             class="border-b"
@@ -117,7 +117,7 @@ onMounted(mountLayoutTable);
             <th
               v-for="(header, hIdx) in data.headers"
               :key="hIdx"
-              class="px-4 py-3 text-[11px] font-semibold uppercase tracking-wider"
+              class="px-3 py-2 text-[11px] font-semibold uppercase tracking-wider"
               style="color: var(--nw-text-secondary);"
             >
               {{ header }}
@@ -134,7 +134,7 @@ onMounted(mountLayoutTable);
             <td
               v-for="(cellNode, cIdx) in row.cells"
               :key="cIdx"
-              class="px-4 py-3 align-top text-[13.5px]"
+              class="px-3 py-2 align-middle text-[13px]"
               :class="cIdx === 0 ? 'font-medium' : ''"
               :style="cIdx === 0 ? 'color: var(--nw-text);' : 'color: var(--nw-text-secondary);'"
             >

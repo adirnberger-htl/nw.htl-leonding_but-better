@@ -1,5 +1,11 @@
 import { fetchPageDocument } from './fetcher';
-import { getFileMeta, isExternalUrl, resolveLegacyUrl, type FileMeta } from './fileMeta';
+import {
+  getFileMeta,
+  isExternalUrl,
+  isSpaNavigableUrl,
+  resolveLegacyUrl,
+  type FileMeta,
+} from './fileMeta';
 import { isApacheDirectory, parseApacheEntries } from './parsers/apache';
 import {
   collectFramesetSpec,
@@ -360,6 +366,100 @@ export async function loadGlobalScriptTree(
   } catch {
     return null;
   }
+}
+
+function normalizeTreePathname(p: string): string {
+  const cleaned = p.replace(/\/+$/, '').toLowerCase();
+  return cleaned || '/';
+}
+
+function nodeMatchesFocusPath(node: TreeNode, normFocus: string): boolean {
+  if (!node.resolvedUrl) return false;
+  try {
+    const nodePath = normalizeTreePathname(new URL(node.resolvedUrl).pathname);
+    if (nodePath === '/' || nodePath === '/script') return false;
+    return normFocus === nodePath || normFocus.startsWith(`${nodePath}/`);
+  } catch {
+    return false;
+  }
+}
+
+function findDeepestMatchingContainer(nodes: TreeNode[], normFocus: string): TreeNode | null {
+  for (const node of nodes) {
+    if (nodeMatchesFocusPath(node, normFocus)) {
+      const deeper = findDeepestMatchingContainer(node.children, normFocus);
+      return deeper || node;
+    }
+    const nested = findDeepestMatchingContainer(node.children, normFocus);
+    if (nested) return nested;
+  }
+  return null;
+}
+
+function isDefaultGrundlagenNode(node: TreeNode): boolean {
+  return /grundlagen/i.test(node.label) || /\/m?grundlagen(\/|$)/i.test(node.resolvedUrl);
+}
+
+async function findFirstSelectablePage(
+  container: TreeNode,
+  baseUrl: string,
+  depth = 0
+): Promise<string | null> {
+  if (!container.loaded && container.resolvedUrl && depth <= 2) {
+    try {
+      const children = await fetchTreeChildren(container.resolvedUrl);
+      container.children = children;
+      container.loaded = true;
+    } catch {
+      container.loaded = true;
+    }
+  }
+
+  for (const child of container.children) {
+    if (
+      child.kind === 'page' &&
+      !child.isExternal &&
+      child.resolvedUrl &&
+      isSpaNavigableUrl(child.resolvedUrl, baseUrl)
+    ) {
+      return child.resolvedUrl;
+    }
+    if ((child.kind === 'folder' || child.kind === 'group') && depth < 2) {
+      const nested = await findFirstSelectablePage(child, baseUrl, depth + 1);
+      if (nested) return nested;
+    }
+  }
+
+  return null;
+}
+
+/**
+ * Resolves the very top selectable topic file inside the folder matching `focusPathname`
+ * (or inside `Grundlagen` / first folder when on `/script/` root).
+ */
+export async function resolveFirstTopicFileUrl(
+  nodes: TreeNode[],
+  focusPathname: string,
+  baseUrl: string
+): Promise<string | null> {
+  if (nodes.length === 0) return null;
+
+  const normFocus = normalizeTreePathname(focusPathname);
+  let targetContainer: TreeNode | null = null;
+
+  if (normFocus !== '/' && normFocus !== '/script') {
+    targetContainer = findDeepestMatchingContainer(nodes, normFocus);
+  }
+
+  if (!targetContainer) {
+    targetContainer =
+      nodes.find((n) => n.expandable && isDefaultGrundlagenNode(n)) ||
+      nodes.find((n) => n.expandable) ||
+      null;
+  }
+
+  if (!targetContainer) return null;
+  return findFirstSelectablePage(targetContainer, baseUrl, 0);
 }
 
 export function flattenTreeNodes(nodes: TreeNode[], acc: TreeNode[] = []): TreeNode[] {

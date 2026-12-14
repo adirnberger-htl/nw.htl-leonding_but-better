@@ -111,6 +111,7 @@ function injectCompiledExtension(html, preScript = '') {
           out.setAttribute('hidden', '');
           out.textContent = host.shadowRoot.innerHTML;
           document.documentElement.appendChild(out);
+          document.documentElement.setAttribute('data-nw-test-pathname', window.location.pathname);
         }
       }, 450);
     });
@@ -195,8 +196,24 @@ const server = http.createServer((req, res) => {
     return;
   }
 
+  if (urlObj.pathname === '/script/mRouting/') {
+    const routingDirHtml = `<!DOCTYPE HTML><html><head><title>Index of /script/mRouting</title></head><body>
+      <h1>Index of /script/mRouting</h1><pre>
+      <a href="../">Parent Directory</a> -
+      <a href="ospf.html">ospf.html</a> 2026-10-15 11:20 18K
+      </pre></body></html>`;
+    res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
+    res.end(isApiFetch ? routingDirHtml : injectCompiledExtension(routingDirHtml));
+    return;
+  }
+
   const reqPath = urlObj.pathname.replace(/^\/+/, '') || 'home.html';
-  const mappedPath = reqPath === 'script/mGrundlagen/routing.html' ? 'lecture.html' : reqPath;
+  const mappedPath =
+    reqPath === 'script/mGrundlagen/routing.html' || reqPath === 'script/mRouting/ospf.html'
+      ? 'lecture.html'
+      : reqPath === 'abgaben/index.php'
+        ? 'abgaben-main.html'
+        : reqPath;
   const filePath = path.join(fixturesDir, mappedPath);
 
   if (!filePath.startsWith(fixturesDir) || !fs.existsSync(filePath)) {
@@ -297,6 +314,35 @@ const server = http.createServer((req, res) => {
     html = html.replace(/<\/head>/i, `${navProbe}</head>`);
   }
 
+  if (urlObj.searchParams.get('checkAbgaben') === '1') {
+    const abgabenProbe = `<script>window.addEventListener('load', () => {
+      setTimeout(() => {
+        const shadow = document.getElementById('nw-modern-app-host')?.shadowRoot;
+        const input = shadow?.querySelector('.nw-prose-block input[type="text"]');
+        const submit = shadow?.querySelector('.nw-prose-block input[type="submit"]');
+        const inputStyle = input ? getComputedStyle(input) : null;
+        const submitStyle = submit ? getComputedStyle(submit) : null;
+        const navCards = shadow ? shadow.querySelectorAll('.nw-nav-card').length : 0;
+        const hasAskAi = Boolean(shadow?.querySelector('.nw-btn-ai'));
+        const statusOk = Boolean(shadow?.querySelector('[data-nw-status="ok"]'));
+        const statusErr = Boolean(shadow?.querySelector('[data-nw-status="err"]'));
+        document.documentElement.setAttribute(
+          'data-nw-abgaben-check',
+          JSON.stringify({
+            navCards,
+            hasAskAi,
+            statusOk,
+            statusErr,
+            inputBorder:
+              inputStyle?.borderTopStyle === 'solid' && parseFloat(inputStyle?.borderTopWidth || '0') >= 1,
+            submitStyled: Boolean(submitStyle && submitStyle.backgroundColor !== 'rgba(0, 0, 0, 0)'),
+          })
+        );
+      }, 450);
+    });</script>`;
+    html = html.replace(/<\/head>/i, `${abgabenProbe}</head>`);
+  }
+
   res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
   res.end(html);
 });
@@ -353,6 +399,15 @@ try {
     assert.match(shadow, /nw-btn-ai/);
     assert.match(shadow, /Ask Claude/);
     assert.match(shadow, /Ask Gemini/);
+    assert.doesNotMatch(shadow, /Explain with Claude/, 'Legacy duplicate Explain with Claude button must be removed');
+    const topbarHtml = shadow.match(/<header[^>]*class="nw-topbar[\s\S]*?<\/header>/)?.[0] || '';
+    assert.ok(topbarHtml.length > 0, 'Top bar markup must exist');
+    assert.doesNotMatch(topbarHtml, /nw-btn-ai/, 'Ask AI must NOT be duplicated in the top bar');
+    assert.equal(
+      (shadow.match(/nw-btn-ai/g) || []).length,
+      1,
+      'Ask AI button must appear exactly once on content pages'
+    );
     assert.doesNotMatch(shadow, /\bmin read\b/i, 'Reading-time fluff must be removed');
     assert.doesNotMatch(shadow, /\b\d+\s+sections\b/i, 'Section-count fluff must be removed');
     assert.doesNotMatch(shadow, /<marquee/i, '<marquee> should be unwrapped');
@@ -493,6 +548,46 @@ assert blue_px[2] > blue_px[0] + 60, f"Cisco blue lost blue hue: {blue_px}"
       /data-sent-text="Hello OSI context from HTL Leonding"/,
       'ai-bridge must fill composer and click Send automatically'
     );
+  });
+
+  await asyncStep('Chromium: /abgaben/index.php?act=main renders styled forms, PHP nav links, status pills, zero Ask AI', async () => {
+    const dom = await dumpDom(`${baseUrl}/abgaben/index.php?act=main&checkAbgaben=1`, ['--window-size=1280,800']);
+    const match = dom.match(/data-nw-abgaben-check="([^"]+)"/);
+    assert.ok(match, 'Abgaben layout probe attribute missing');
+    const parsed = JSON.parse(match[1].replace(/&quot;/g, '"'));
+    assert.deepEqual(parsed, {
+      navCards: 4,
+      hasAskAi: false,
+      statusOk: true,
+      statusErr: true,
+      inputBorder: true,
+      submitStyled: true,
+    });
+  });
+
+  await asyncStep('Chromium: /script/ and /script/mRouting/ open matching folder and select its top file', async () => {
+    const scriptRootDom = await dumpDom(`${baseUrl}/script/`, ['--virtual-time-budget=3000']);
+    const scriptRootShadow = extractShadowHtml(scriptRootDom);
+    assert.match(
+      scriptRootDom,
+      /data-nw-test-pathname="\/script\/mGrundlagen\/routing\.html"/,
+      '/script/ must open very top file in Grundlagen'
+    );
+    assert.match(scriptRootShadow, /OSI-Referenzmodell/, 'Top lecture content must be displayed');
+    assert.match(scriptRootShadow, /aria-expanded="true"[^>]*>[\s\S]*?Grundlagen/, '/script/ should keep Grundlagen open');
+    assert.match(scriptRootShadow, /aria-current="page"[^>]*>[\s\S]*?routing/, 'Top file routing must be highlighted active');
+
+    const routingDom = await dumpDom(`${baseUrl}/script/mRouting/`, ['--virtual-time-budget=3000']);
+    const routingShadow = extractShadowHtml(routingDom);
+    assert.match(
+      routingDom,
+      /data-nw-test-pathname="\/script\/mRouting\/ospf\.html"/,
+      '/script/mRouting/ must open very top file in Routing'
+    );
+    assert.match(routingShadow, /OSI-Referenzmodell/, 'Top Routing lecture content must be displayed');
+    assert.match(routingShadow, /aria-expanded="true"[^>]*>[\s\S]*?Routing/, '/script/mRouting/ must open Routing folder');
+    assert.match(routingShadow, /aria-expanded="false"[^>]*>[\s\S]*?Grundlagen/, '/script/mRouting/ must keep Grundlagen collapsed');
+    assert.match(routingShadow, /aria-current="page"[^>]*>[\s\S]*?ospf/, 'Top file ospf must be highlighted active');
   });
 
   await asyncStep('Chromium: Original mode keeps page untouched & mounts top-right Vue ModeSwitch', async () => {

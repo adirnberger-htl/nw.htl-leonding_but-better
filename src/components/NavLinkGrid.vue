@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { computed } from 'vue';
 import {
   ArrowRight,
   ArrowUpRight,
@@ -16,34 +15,13 @@ const props = defineProps<{
   items: NavCardItem[];
   currentUrl: string;
   pdfPreview: boolean;
+  compact?: boolean;
 }>();
 
 const emit = defineEmits<{
   (e: 'navigate', url: string): void;
   (e: 'preview-pdf', url: string, title: string): void;
 }>();
-
-const gridClass = computed(() => {
-  if (props.items.length === 1) return 'grid-cols-1';
-  if (props.items.length === 2) return 'grid-cols-1 sm:grid-cols-2';
-  return 'grid-cols-1 sm:grid-cols-2 lg:grid-cols-3';
-});
-
-function iconAccentStyle(item: NavCardItem): string {
-  if (item.isDir) {
-    return 'background: rgba(129, 140, 248, 0.14); border-color: rgba(129, 140, 248, 0.28); color: var(--nw-accent);';
-  }
-  if (item.isExternal) {
-    return 'background: rgba(56, 189, 248, 0.12); border-color: rgba(56, 189, 248, 0.28); color: #38bdf8;';
-  }
-  if (item.fileMeta?.isPdf) {
-    return 'background: rgba(239, 68, 68, 0.12); border-color: rgba(239, 68, 68, 0.28); color: #f87171;';
-  }
-  if (item.fileMeta) {
-    return 'background: rgba(245, 158, 11, 0.12); border-color: rgba(245, 158, 11, 0.28); color: #fbbf24;';
-  }
-  return 'background: rgba(52, 211, 153, 0.12); border-color: rgba(52, 211, 153, 0.26); color: #34d399;';
-}
 
 function handleCardClick(e: MouseEvent, item: NavCardItem) {
   if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || item.isExternal) return;
@@ -60,86 +38,87 @@ function handleCardClick(e: MouseEvent, item: NavCardItem) {
 </script>
 
 <template>
-  <div class="nw-nav-grid grid gap-3" :class="gridClass">
+  <!-- Compact pill strip for dynamic portal actions (e.g. /abgaben/ tabs) -->
+  <div
+    v-if="compact"
+    class="nw-nav-grid flex flex-wrap items-center gap-1.5"
+  >
     <a
       v-for="item in items"
       :key="item.id"
       :href="item.href"
       :target="item.isExternal ? '_blank' : undefined"
       :rel="item.isExternal ? 'noopener noreferrer' : undefined"
-      class="nw-nav-card group flex flex-col justify-between gap-3.5 rounded-xl border p-4 no-underline transition-all"
-      style="background: var(--nw-surface-elevated); border-color: var(--nw-border-strong);"
+      class="nw-nav-card inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-medium no-underline transition-colors"
+      style="background: var(--nw-surface); border-color: var(--nw-border-strong); color: var(--nw-text);"
       @click="handleCardClick($event, item)"
     >
-      <div class="flex items-start gap-3.5 min-w-0">
-        <div
-          class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border"
-          :style="iconAccentStyle(item)"
-        >
-          <Folder v-if="item.isDir" class="h-5 w-5" />
-          <Globe v-else-if="item.isExternal" class="h-5 w-5" />
-          <FileText v-else-if="item.fileMeta" class="h-5 w-5" />
-          <BookOpen v-else class="h-5 w-5" />
-        </div>
+      <Folder v-if="item.isDir" class="h-3.5 w-3.5 opacity-70" />
+      <Globe v-else-if="item.isExternal" class="h-3.5 w-3.5 opacity-70" />
+      <FileText v-else-if="item.fileMeta" class="h-3.5 w-3.5 opacity-70" />
+      <span>{{ item.label }}</span>
+      <ArrowUpRight v-if="item.isExternal" class="h-3 w-3 opacity-55" />
+    </a>
+  </div>
 
-        <div class="min-w-0 flex-1">
-          <div class="flex items-center gap-1.5 flex-wrap">
-            <span
-              v-if="item.category"
-              class="rounded px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wider"
-              style="background: var(--nw-surface); color: var(--nw-text-muted);"
-            >
-              {{ item.category }}
-            </span>
-            <span
-              v-if="item.fileMeta"
-              class="nw-file-badge !ml-0"
-              :class="item.fileMeta.cls"
-            >
-              {{ item.fileMeta.label }}
-            </span>
-          </div>
+  <!-- Clean compact grouped link list (one shared container, no card-per-link clutter) -->
+  <div
+    v-else
+    class="nw-nav-grid overflow-hidden rounded-lg border divide-y"
+    style="background: var(--nw-surface); border-color: var(--nw-border);"
+  >
+    <a
+      v-for="item in items"
+      :key="item.id"
+      :href="item.href"
+      :target="item.isExternal ? '_blank' : undefined"
+      :rel="item.isExternal ? 'noopener noreferrer' : undefined"
+      class="nw-nav-card group flex items-center justify-between gap-3 px-3 py-2 no-underline transition-colors"
+      style="border-color: var(--nw-border);"
+      @click="handleCardClick($event, item)"
+    >
+      <div class="flex items-center gap-2.5 min-w-0">
+        <Folder v-if="item.isDir" class="h-4 w-4 shrink-0" style="color: var(--nw-accent);" />
+        <Globe v-else-if="item.isExternal" class="h-4 w-4 shrink-0" style="color: var(--nw-accent);" />
+        <FileText v-else-if="item.fileMeta" class="h-4 w-4 shrink-0" style="color: var(--nw-accent);" />
+        <BookOpen v-else class="h-4 w-4 shrink-0" style="color: var(--nw-accent);" />
 
-          <div
-            class="mt-0.5 text-sm font-semibold leading-snug"
-            style="color: var(--nw-text);"
-          >
+        <div class="flex flex-wrap items-baseline gap-x-2 gap-y-0.5 min-w-0">
+          <span class="text-sm font-medium truncate" style="color: var(--nw-text);">
             {{ item.label }}
-          </div>
-
-          <p
+          </span>
+          <span
+            v-if="item.fileMeta"
+            class="nw-file-badge !ml-0"
+            :class="item.fileMeta.cls"
+          >
+            {{ item.fileMeta.label }}
+          </span>
+          <span
             v-if="item.description"
-            class="mt-1 line-clamp-2 text-xs leading-relaxed"
+            class="truncate text-xs"
             style="color: var(--nw-text-secondary);"
           >
             {{ item.description }}
-          </p>
+          </span>
         </div>
       </div>
 
-      <div
-        class="flex items-center justify-between gap-2 border-t pt-2.5 text-[11px]"
-        style="border-color: var(--nw-border);"
-      >
-        <span class="truncate font-mono" style="color: var(--nw-text-muted);">
-          {{ item.pathHint || (item.isExternal ? item.domain : 'Open') }}
+      <div class="flex shrink-0 items-center gap-2 text-xs">
+        <span class="hidden sm:inline truncate max-w-44 font-mono text-[11px]" style="color: var(--nw-text-muted);">
+          {{ item.isExternal ? item.domain : item.pathHint }}
         </span>
-
-        <span
-          class="inline-flex shrink-0 items-center gap-1 font-medium"
+        <Eye v-if="item.fileMeta?.isPdf && pdfPreview" class="h-3.5 w-3.5" style="color: var(--nw-accent);" />
+        <ArrowUpRight
+          v-else-if="item.isExternal"
+          class="h-3.5 w-3.5 opacity-60 group-hover:opacity-100"
           style="color: var(--nw-accent);"
-        >
-          <span>{{ item.isExternal ? 'Visit' : item.isDir ? 'Browse' : item.fileMeta?.isPdf ? 'Preview' : 'Open' }}</span>
-          <Eye v-if="item.fileMeta?.isPdf && pdfPreview" class="h-3.5 w-3.5" />
-          <ArrowUpRight
-            v-else-if="item.isExternal"
-            class="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5"
-          />
-          <ArrowRight
-            v-else
-            class="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5"
-          />
-        </span>
+        />
+        <ArrowRight
+          v-else
+          class="h-3.5 w-3.5 opacity-60 group-hover:opacity-100"
+          style="color: var(--nw-accent);"
+        />
       </div>
     </a>
   </div>

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, onMounted, ref, watch } from 'vue';
-import { Image as ImageIcon, Maximize2, Moon, Sun } from '@lucide/vue';
+import { Maximize2, Moon, Sun } from '@lucide/vue';
 import { buildDarkAdaptedDataUrl } from '@/lib/imageAdapt';
 import type { FigureBlockData } from '@/lib/parsers/structuredLecture';
 import type { ResolvedTheme } from '@/lib/prefs';
@@ -64,48 +64,11 @@ onMounted(() => {
 </script>
 
 <template>
-  <figure
-    class="overflow-hidden rounded-xl border"
-    style="background: var(--nw-surface); border-color: var(--nw-border-strong);"
-  >
-    <!-- Header bar -->
+  <figure class="my-2 inline-flex max-w-full flex-col gap-1.5">
     <div
-      class="flex items-center justify-between gap-3 border-b px-3.5 py-2"
-      style="background: var(--nw-surface-elevated); border-color: var(--nw-border);"
+      class="inline-flex items-center justify-center rounded-lg border p-2.5"
+      style="background: var(--nw-surface); border-color: var(--nw-border);"
     >
-      <div class="flex items-center gap-2 min-w-0 text-xs font-medium" style="color: var(--nw-text-secondary);">
-        <ImageIcon class="h-3.5 w-3.5 shrink-0" style="color: var(--nw-accent);" />
-        <span class="truncate">{{ data.alt || 'Diagram' }}</span>
-      </div>
-
-      <div v-if="data.kind === 'img'" class="flex items-center gap-1.5 shrink-0">
-        <button
-          v-if="darkSrc && resolvedTheme === 'dark'"
-          type="button"
-          class="inline-flex items-center gap-1 rounded-md border px-2 py-0.5 text-[11px] font-medium cursor-pointer"
-          style="background: var(--nw-surface); border-color: var(--nw-border-strong); color: var(--nw-text-secondary);"
-          @click="forceOriginal = !forceOriginal"
-        >
-          <Sun v-if="!forceOriginal" class="h-3 w-3" />
-          <Moon v-else class="h-3 w-3" />
-          <span>{{ forceOriginal ? 'Dark' : 'Original' }}</span>
-        </button>
-
-        <button
-          type="button"
-          class="inline-flex items-center gap-1 rounded-md border px-2 py-0.5 text-[11px] font-medium cursor-pointer"
-          style="background: var(--nw-surface); border-color: var(--nw-border-strong); color: var(--nw-text-secondary);"
-          title="Zoom diagram"
-          @click="emit('open-lightbox', { origSrc: data.src || '', darkSrc, alt: data.alt })"
-        >
-          <Maximize2 class="h-3 w-3" />
-          <span>Zoom</span>
-        </button>
-      </div>
-    </div>
-
-    <!-- Media canvas -->
-    <div class="flex items-center justify-center p-4" style="background: var(--nw-bg-subtle);">
       <img
         v-if="data.kind === 'img'"
         ref="imgRef"
@@ -115,7 +78,7 @@ onMounted(() => {
         :height="data.height"
         :data-nw-orig-src="data.src"
         :data-nw-dark-src="darkSrc || undefined"
-        class="nw-diagram-img nw-zoomable max-h-[520px] object-contain"
+        class="nw-diagram-img nw-zoomable max-h-[520px] rounded object-contain"
         :class="{
           'nw-img-recolored': imgKind === 'recolored',
           'nw-img-dark-native': imgKind === 'dark-native',
@@ -125,7 +88,40 @@ onMounted(() => {
         @click="emit('open-lightbox', { origSrc: data.src || '', darkSrc, alt: data.alt })"
       />
 
-      <div v-else ref="svgHostRef" class="flex items-center justify-center" />
+      <div v-else ref="svgHostRef" class="inline-flex items-center" />
     </div>
+
+    <figcaption
+      v-if="data.kind === 'img' || data.alt"
+      class="flex flex-wrap items-center gap-3 text-xs"
+      style="color: var(--nw-text-muted);"
+    >
+      <span v-if="data.alt" class="truncate">{{ data.alt }}</span>
+
+      <div v-if="data.kind === 'img'" class="inline-flex items-center gap-2">
+        <button
+          v-if="darkSrc && resolvedTheme === 'dark'"
+          type="button"
+          class="inline-flex items-center gap-1 cursor-pointer transition-colors hover:underline"
+          style="color: var(--nw-text-secondary);"
+          @click="forceOriginal = !forceOriginal"
+        >
+          <Sun v-if="!forceOriginal" class="h-3 w-3" />
+          <Moon v-else class="h-3 w-3" />
+          <span>{{ forceOriginal ? 'Dark' : 'Original' }}</span>
+        </button>
+
+        <button
+          type="button"
+          class="inline-flex items-center gap-1 cursor-pointer transition-colors hover:underline"
+          style="color: var(--nw-text-secondary);"
+          title="Zoom diagram"
+          @click="emit('open-lightbox', { origSrc: data.src || '', darkSrc, alt: data.alt })"
+        >
+          <Maximize2 class="h-3 w-3" />
+          <span>Zoom</span>
+        </button>
+      </div>
+    </figcaption>
   </figure>
 </template>

@@ -127,6 +127,7 @@ function handleClick(e: MouseEvent) {
       :type="node.resolvedUrl && !node.expandable ? undefined : 'button'"
       :target="node.isExternal ? '_blank' : undefined"
       :rel="node.isExternal ? 'noopener noreferrer' : undefined"
+      :aria-current="isActive ? 'page' : undefined"
       class="group flex w-full items-center justify-between gap-2 rounded-lg px-2.5 py-1.5 text-left text-[13px] leading-snug no-underline transition-colors cursor-pointer"
       :style="
         isActive

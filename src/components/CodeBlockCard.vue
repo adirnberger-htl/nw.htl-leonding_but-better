@@ -37,35 +37,34 @@ onMounted(mountPre);
 
 <template>
   <div
-    class="nw-code-wrap overflow-hidden rounded-xl border"
-    style="background: var(--nw-code-bg); border-color: var(--nw-border-strong);"
+    class="nw-code-wrap overflow-hidden rounded-lg border"
+    style="background: var(--nw-code-bg); border-color: var(--nw-border);"
   >
     <!-- Minimal header bar so Copy button never overlaps wide ASCII diagrams/headers -->
     <div
-      class="flex items-center justify-between gap-3 border-b px-3.5 py-2"
+      class="flex items-center justify-between gap-3 border-b px-3 py-1.5"
       style="background: var(--nw-surface); border-color: var(--nw-border);"
     >
-      <div class="flex items-center gap-2 text-xs font-medium" style="color: var(--nw-text-secondary);">
-        <Terminal class="h-3.5 w-3.5" style="color: var(--nw-accent);" />
+      <div class="flex items-center gap-1.5 text-[11px] font-medium" style="color: var(--nw-text-muted);">
+        <Terminal class="h-3 w-3" style="color: var(--nw-accent);" />
         <span>{{ data.language }}</span>
       </div>
 
       <button
         type="button"
-        class="nw-copy-btn inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1 text-xs font-medium transition-colors cursor-pointer"
+        class="nw-copy-btn inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-[11px] font-medium transition-colors cursor-pointer"
         :class="copied ? 'nw-copied' : ''"
-        style="background: var(--nw-surface-elevated); border-color: var(--nw-border-strong);"
-        :style="copied ? 'color: #34d399; border-color: rgba(52, 211, 153, 0.45);' : 'color: var(--nw-text-secondary);'"
+        :style="copied ? 'color: #34d399;' : 'color: var(--nw-text-secondary);'"
         aria-label="Copy code snippet"
         @click="handleCopy"
       >
-        <Check v-if="copied" class="h-3.5 w-3.5" />
-        <Copy v-else class="h-3.5 w-3.5" />
+        <Check v-if="copied" class="h-3 w-3" />
+        <Copy v-else class="h-3 w-3" />
         <span>{{ copied ? 'Copied' : 'Copy' }}</span>
       </button>
     </div>
 
     <!-- Verbatim original <pre> preserving exact spaces, tabs, <br>, and emphasis -->
-    <div ref="preHostRef" class="nw-pre-scroll overflow-x-auto px-4 py-3.5" />
+    <div ref="preHostRef" class="nw-pre-scroll overflow-x-auto px-3.5 py-2.5" />
   </div>
 </template>

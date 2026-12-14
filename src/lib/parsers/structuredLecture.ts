@@ -1,10 +1,13 @@
 import {
   getFileMeta,
+  isDynamicAppPath,
+  isDynamicAppUrl,
   isExternalUrl,
   isSpaNavigableUrl,
   resolveLegacyUrl,
   type FileMeta,
 } from '../fileMeta';
+import type { ApacheEntry } from './apache';
 import { isHomePath, type SearchItem } from './lecture';
 
 export interface ResourceItem {
@@ -23,6 +26,7 @@ export interface NavCardItem {
   pathHint: string;
   category: string;
   isExternal: boolean;
+  isDynamicApp: boolean;
   isDir: boolean;
   domain: string;
   fileMeta: FileMeta | null;
@@ -88,7 +92,14 @@ export interface StructuredLecture {
   subtitle: string;
   eyebrow: string;
   pageMode: 'portal' | 'lecture';
+  isDynamicApp: boolean;
   isContentPage: boolean;
+  hasForm: boolean;
+  codeBlockCount: number;
+  dataTableCount: number;
+  hasSubstantialFigure: boolean;
+  internalNavLinkCount: number;
+  nonLinkWordCount: number;
   readingMinutes: number;
   wordCount: number;
   blocks: LectureBlock[];
@@ -169,9 +180,17 @@ export function detectCodeLanguage(code: string): string {
   return 'Code';
 }
 
+function isFormLayoutTable(table: HTMLTableElement): boolean {
+  if (table.querySelector('thead, th')) return false;
+  return Boolean(table.querySelector('input, select, textarea, button'));
+}
+
 function isDataTableElement(table: HTMLTableElement): boolean {
   if (table.querySelector('table')) return false;
   if (table.querySelector('h1, h2')) return false;
+  // Never split a table if a <form> sits directly under <table>/<tbody>/<tr> or if it's a pure form layout table
+  if (table.querySelector('table > form, tbody > form, tr > form')) return false;
+  if (isFormLayoutTable(table)) return false;
   const rows = Array.from(table.rows || []);
   if (rows.length < 2) return false;
   const maxCols = Math.max(...rows.map((r) => r.cells.length), 0);
@@ -186,6 +205,7 @@ function isDataTableElement(table: HTMLTableElement): boolean {
 
 function isPageWrapperTable(table: HTMLTableElement, isOnlyChild: boolean): boolean {
   if (isDataTableElement(table)) return false;
+  if (isFormLayoutTable(table)) return false;
   if (table.querySelector('h1, h2, h3, ul, ol, pre, nav')) return true;
   if (isOnlyChild && table.querySelectorAll('a[href]').length >= 2) return true;
   return false;
@@ -323,11 +343,39 @@ function isDirUrl(href: string, baseUrl: string): boolean {
   }
 }
 
+function detectSemanticStatus(rawColor: string): 'ok' | 'err' | 'warn' | null {
+  const c = rawColor.trim().toLowerCase();
+  if (!c) return null;
+  if (
+    /^(green|darkgreen|forestgreen|limegreen|seagreen|#00?8000|#00?a000|#0a0|#080|#006400|#ccffcc|#d4edda|#c8e6c9|#e6ffe6|lightgreen|palegreen)$/.test(
+      c
+    ) ||
+    /rgb\(\s*0?\d\d?\s*,\s*(1[2-9]\d|2\d\d)\s*,\s*0?\d\d?\s*\)/.test(c)
+  ) {
+    return 'ok';
+  }
+  if (
+    /^(red|darkred|crimson|firebrick|#ff0000|#f00|#cc0000|#c00|#800000|#ffcccc|#f8d7da|#ffcdd2|#ffe6e6|salmon|lightcoral)$/.test(
+      c
+    ) ||
+    /rgb\(\s*(1[89]\d|2\d\d)\s*,\s*0?\d\d?\s*,\s*0?\d\d?\s*\)/.test(c)
+  ) {
+    return 'err';
+  }
+  if (
+    /^(orange|darkorange|goldenrod|#ff8800|#f60|#cc6600|#fff3cd|#ffffcc|#ffe0b2|gold)$/.test(c)
+  ) {
+    return 'warn';
+  }
+  return null;
+}
+
 function cleanElementTree(
   root: Element,
   baseUrl: string,
   targetDoc: Document,
-  pdfPreview: boolean
+  pdfPreview: boolean,
+  preserveStatusTints = false
 ): void {
   root
     .querySelectorAll('script, style, noscript, link[rel="stylesheet"], meta, title')
@@ -336,6 +384,20 @@ function cleanElementTree(
   for (const node of Array.from(root.querySelectorAll('*'))) {
     if (node.closest('svg')) continue;
     const tag = node.tagName;
+
+    if (preserveStatusTints && tag !== 'BODY' && tag !== 'TABLE') {
+      const htmlStyle = (node as HTMLElement).style;
+      const colorCandidate =
+        node.getAttribute('color') ||
+        htmlStyle?.color ||
+        node.getAttribute('bgcolor') ||
+        htmlStyle?.backgroundColor ||
+        '';
+      const status = detectSemanticStatus(colorCandidate);
+      if (status) {
+        node.setAttribute('data-nw-status', status);
+      }
+    }
 
     for (const attr of LEGACY_ATTRS) {
       if (attr === 'size' && (tag === 'INPUT' || tag === 'SELECT')) continue;
@@ -374,6 +436,14 @@ function cleanElementTree(
       const rawSrc = node.getAttribute('src');
       const resolved = resolveUrl(rawSrc, baseUrl);
       if (resolved && resolved !== rawSrc) node.setAttribute('src', resolved);
+    }
+
+    if (tag === 'FORM') {
+      const rawAction = node.getAttribute('action');
+      if (rawAction && !rawAction.startsWith('#') && !rawAction.startsWith('javascript:')) {
+        const resolved = resolveUrl(rawAction, baseUrl);
+        if (resolved && resolved !== rawAction) node.setAttribute('action', resolved);
+      }
     }
   }
 
@@ -461,6 +531,7 @@ function makeNavCard(
   if (!label) return null;
 
   const ext = isExternalUrl(rawHref, baseUrl);
+  const dynamicApp = !ext && isDynamicAppUrl(resolved, baseUrl);
   const meta = getFileMeta(rawHref);
   const isDir = !ext && !meta && isDirUrl(rawHref, baseUrl);
 
@@ -472,6 +543,7 @@ function makeNavCard(
     pathHint: extractPathHint(resolved, ext),
     category: category.trim(),
     isExternal: ext,
+    isDynamicApp: dynamicApp,
     isDir,
     domain: ext ? extractDomain(rawHref, baseUrl) : '',
     fileMeta: meta,
@@ -795,6 +867,63 @@ function groupBlocksIntoSections(blocks: LectureBlock[]): LectureSection[] {
   return sections;
 }
 
+export function isScriptRootPath(pathname: string): boolean {
+  return /^\/script(?:\/(?:index\.html?|menu\.html?)?)?$/i.test(pathname);
+}
+
+function isFolderIndexPath(pathname: string): boolean {
+  return /\/(?:(?:index|menu|inhalt|default|start)\.html?)?$/i.test(pathname);
+}
+
+export function isNavigationOnlyDirectory(entries: ApacheEntry[], pathname: string): boolean {
+  if (isScriptRootPath(pathname)) return true;
+  const downloadableFiles = entries.filter(
+    (e) => !e.isDir && !e.isParent && Boolean(getFileMeta(e.href))
+  );
+  return downloadableFiles.length === 0;
+}
+
+export function isNavigationOnlyLecture(
+  lecture: StructuredLecture,
+  pathname: string
+): boolean {
+  if (isHomePath(pathname) || lecture.isDynamicApp || lecture.hasForm) return false;
+  if (isScriptRootPath(pathname)) return true;
+  if (lecture.codeBlockCount > 0) return false;
+
+  const folderIndex = isFolderIndexPath(pathname);
+
+  // Navigation-heavy index/menu page (e.g. /script/mGrundlagen/ with list/table of internal topic links, even with short per-link descriptions or header logo)
+  const lowWordsPerLink =
+    lecture.internalNavLinkCount > 0 &&
+    lecture.nonLinkWordCount / lecture.internalNavLinkCount < 12;
+  if (
+    lecture.internalNavLinkCount >= 1 &&
+    (lecture.nonLinkWordCount < 60 || (folderIndex && lowWordsPerLink)) &&
+    lecture.internalNavLinkCount >= lecture.resources.length &&
+    (folderIndex || !lecture.hasSubstantialFigure)
+  ) {
+    return true;
+  }
+
+  // Empty / placeholder frameset landing page (e.g. "Bitte links im Menü wählen")
+  if (
+    !lecture.hasSubstantialFigure &&
+    lecture.resources.length === 0 &&
+    lecture.dataTableCount === 0 &&
+    lecture.nonLinkWordCount < 30 &&
+    !lecture.blocks.some(
+      (blk) =>
+        blk.type === 'navGrid' &&
+        blk.items.some((i) => i.isExternal || i.isDynamicApp || Boolean(i.fileMeta))
+    )
+  ) {
+    return true;
+  }
+
+  return false;
+}
+
 export function parseStructuredLecture(
   sourceDoc: Document,
   baseUrl: string,
@@ -810,6 +939,7 @@ export function parseStructuredLecture(
     // keep '/'
   }
   const onHome = isHomePath(pathname);
+  const isDynamicApp = isDynamicAppPath(pathname);
 
   const sourceBody = sourceDoc.body || sourceDoc.documentElement;
   if (sourceBody) {
@@ -936,7 +1066,7 @@ export function parseStructuredLecture(
     }
     pendingProseNodes = [];
 
-    cleanElementTree(proseBox, baseUrl, targetDoc, options.pdfPreview);
+    cleanElementTree(proseBox, baseUrl, targetDoc, options.pdfPreview, isDynamicApp);
 
     const proseText = (proseBox.textContent || '').trim();
     if (proseText) {
@@ -972,7 +1102,7 @@ export function parseStructuredLecture(
     }
 
     for (const tbl of Array.from(proseBox.querySelectorAll('table'))) {
-      tbl.classList.add('nw-layout-table');
+      tbl.classList.add(isFormLayoutTable(tbl) ? 'nw-form-table' : 'nw-layout-table');
     }
 
     blocks.push({
@@ -1208,8 +1338,11 @@ export function parseStructuredLecture(
       }
 
       const isData = isDataTableElement(tableEl);
-      cleanElementTree(tableEl, baseUrl, targetDoc, options.pdfPreview);
-      tableEl.classList.add(isData ? 'nw-data-table' : 'nw-layout-table');
+      const isFormTbl = !isData && isFormLayoutTable(tableEl);
+      cleanElementTree(tableEl, baseUrl, targetDoc, options.pdfPreview, isDynamicApp);
+      tableEl.classList.add(
+        isData ? 'nw-data-table' : isFormTbl ? 'nw-form-table' : 'nw-layout-table'
+      );
 
       const headers: string[] = [];
       const rows: RichTableRow[] = [];
@@ -1224,6 +1357,8 @@ export function parseStructuredLecture(
           const cells = Array.from(tr.children).map((cell) => {
             const div = targetDoc.createElement('div');
             div.className = 'nw-table-cell';
+            const status = cell.getAttribute('data-nw-status');
+            if (status) div.setAttribute('data-nw-status', status);
             while (cell.firstChild) div.appendChild(cell.firstChild);
             return div;
           });
@@ -1322,6 +1457,7 @@ export function parseStructuredLecture(
         extractFilename(resolved)
       ).trim();
       const ext = isExternalUrl(rawHref, baseUrl);
+      const dynamicApp = !ext && isDynamicAppUrl(resolved, baseUrl);
       const meta = getFileMeta(rawHref);
       areaCards.push({
         id: `area-${i}`,
@@ -1331,6 +1467,7 @@ export function parseStructuredLecture(
         pathHint: extractPathHint(resolved, ext),
         category: '',
         isExternal: ext,
+        isDynamicApp: dynamicApp,
         isDir: !ext && !meta && isDirUrl(rawHref, baseUrl),
         domain: ext ? extractDomain(rawHref, baseUrl) : '',
         fileMeta: meta,
@@ -1358,19 +1495,50 @@ export function parseStructuredLecture(
     .filter(Boolean).length;
   const readingMinutes = Math.max(1, Math.round(words / 180));
 
+  const nonLinkClone = rawMarkdownRoot.cloneNode(true) as HTMLDivElement;
+  nonLinkClone
+    .querySelectorAll('a, h1, h2, h3, h4, h5, h6, script, style, noscript')
+    .forEach((n) => n.remove());
+  const nonLinkWordCount = (nonLinkClone.textContent || '')
+    .replace(/[^\p{L}\p{N}]+/gu, ' ')
+    .trim()
+    .split(/\s+/)
+    .filter(Boolean).length;
+
+  let internalNavLinkCount = 0;
+  for (const a of Array.from(rawMarkdownRoot.querySelectorAll('a[href]'))) {
+    const rawHref = a.getAttribute('href') || '';
+    if (isSpaNavigableUrl(rawHref, baseUrl)) {
+      internalNavLinkCount++;
+    }
+  }
+
+  const hasForm = Boolean(rawMarkdownRoot.querySelector('form'));
+  const hasSubstantialFigure = blocks.some((blk) => {
+    if (blk.type !== 'figure') return false;
+    if (blk.data.kind === 'svg') return true;
+    const w = blk.data.width || 0;
+    const h = blk.data.height || 0;
+    // Ignore tiny menu/bullet icons (<= 64px)
+    if (w > 0 && h > 0 && w <= 64 && h <= 64) return false;
+    return true;
+  });
+
   const isPortal =
-    onHome ||
-    (navCardCount >= 3 &&
-      proseWordCount < 70 &&
-      codeBlockCount === 0 &&
-      figureCount === 0 &&
-      dataTableCount === 0);
+    !isDynamicApp &&
+    (onHome ||
+      (navCardCount >= 3 &&
+        proseWordCount < 70 &&
+        codeBlockCount === 0 &&
+        figureCount === 0 &&
+        dataTableCount === 0));
 
   const pageMode: 'portal' | 'lecture' = isPortal ? 'portal' : 'lecture';
 
   const isContentPage =
     pageMode === 'lecture' &&
     !onHome &&
+    !isDynamicApp &&
     (proseWordCount >= 20 || codeBlockCount > 0 || figureCount > 0 || dataTableCount > 0);
 
   const sections = groupBlocksIntoSections(blocks);
@@ -1378,9 +1546,16 @@ export function parseStructuredLecture(
   return {
     title,
     subtitle,
-    eyebrow: extractEyebrow(baseUrl),
+    eyebrow: isDynamicApp ? 'ABGABEN · PORTAL' : extractEyebrow(baseUrl),
     pageMode,
+    isDynamicApp,
     isContentPage,
+    hasForm,
+    codeBlockCount,
+    dataTableCount,
+    hasSubstantialFigure,
+    internalNavLinkCount,
+    nonLinkWordCount,
     readingMinutes,
     wordCount: words,
     blocks,

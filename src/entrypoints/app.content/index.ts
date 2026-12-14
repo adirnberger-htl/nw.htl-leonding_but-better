@@ -9,6 +9,7 @@ import {
   loadPrefs,
   resolveTheme,
   savePrefs,
+  subscribePrefs,
 } from '@/lib/prefs';
 import '@/styles/app.css';
 
@@ -105,6 +106,12 @@ export default defineContentScript({
         },
       });
       ui.mount();
+      // Reload into Modern mode if toggled ON from the toolbar popup while in Original mode
+      subscribePrefs((updated) => {
+        if (updated.enabled) {
+          window.location.reload();
+        }
+      });
       return;
     }
 

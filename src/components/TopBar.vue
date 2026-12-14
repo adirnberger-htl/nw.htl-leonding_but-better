@@ -1,16 +1,12 @@
 <script setup lang="ts">
-import { computed, onMounted, onUnmounted, ref } from 'vue';
+import { computed } from 'vue';
 import {
-  ArrowUpRight,
   ChevronRight,
-  Copy,
   Moon,
   PanelLeft,
   Search,
-  Sparkles,
   Sun,
 } from '@lucide/vue';
-import type { AiProvider } from '@/lib/ai';
 import type { ResolvedTheme } from '@/lib/prefs';
 import ModeSwitch from './ModeSwitch.vue';
 
@@ -20,7 +16,6 @@ const props = defineProps<{
   resolvedTheme: ResolvedTheme;
   hasSidebar: boolean;
   sidebarOpen: boolean;
-  canAskAi: boolean;
   loading: boolean;
 }>();
 
@@ -28,12 +23,8 @@ const emit = defineEmits<{
   (e: 'toggle-sidebar'): void;
   (e: 'open-search'): void;
   (e: 'toggle-theme'): void;
-  (e: 'ask-ai', provider: AiProvider): void;
   (e: 'mode-change', enabled: boolean): void;
 }>();
-
-const aiMenuOpen = ref(false);
-const aiWrapRef = ref<HTMLElement | null>(null);
 
 const trailSegments = computed<string[]>(() => {
   const parts = (props.pathname || '/').split('/').filter(Boolean);
@@ -48,22 +39,6 @@ const trailSegments = computed<string[]>(() => {
     return isLast ? decoded.replace(/\.(html?|php)$/i, '') : decoded;
   });
 });
-
-function onDocClick(e: MouseEvent) {
-  if (!aiMenuOpen.value) return;
-  const path = e.composedPath();
-  if (aiWrapRef.value && !path.includes(aiWrapRef.value)) {
-    aiMenuOpen.value = false;
-  }
-}
-
-function handleAi(provider: AiProvider) {
-  aiMenuOpen.value = false;
-  emit('ask-ai', provider);
-}
-
-onMounted(() => document.addEventListener('click', onDocClick));
-onUnmounted(() => document.removeEventListener('click', onDocClick));
 </script>
 
 <template>
@@ -116,7 +91,7 @@ onUnmounted(() => document.removeEventListener('click', onDocClick));
       </div>
     </div>
 
-    <!-- Right: utilities only (Search, contextual Ask AI, Width, Theme, Mode) -->
+    <!-- Right: utilities only (Search, Theme, Mode) -->
     <div class="flex shrink-0 items-center gap-1.5">
       <span
         v-if="loading"
@@ -125,63 +100,6 @@ onUnmounted(() => document.removeEventListener('click', onDocClick));
       >
         Loading...
       </span>
-
-      <div v-if="canAskAi" ref="aiWrapRef" class="relative">
-        <button
-          type="button"
-          class="nw-btn nw-btn-ai inline-flex h-8 items-center gap-1.5 rounded-lg border px-2.5 text-xs font-medium transition-colors cursor-pointer"
-          style="background: var(--nw-accent-soft); border-color: color-mix(in srgb, var(--nw-accent) 35%, transparent); color: var(--nw-accent);"
-          aria-haspopup="menu"
-          :aria-expanded="aiMenuOpen"
-          @click="aiMenuOpen = !aiMenuOpen"
-        >
-          <Sparkles class="h-3.5 w-3.5" />
-          <span>Ask AI</span>
-        </button>
-
-        <div
-          class="nw-ai-menu absolute right-0 mt-1.5 w-52 rounded-xl border p-1.5 shadow-2xl transition-all"
-          :class="
-            aiMenuOpen
-              ? 'opacity-100 pointer-events-auto translate-y-0'
-              : 'opacity-0 pointer-events-none -translate-y-1'
-          "
-          style="background: var(--nw-surface-elevated); border-color: var(--nw-border-strong);"
-          role="menu"
-        >
-          <button
-            type="button"
-            class="flex w-full items-center justify-between rounded-lg px-2.5 py-2 text-left text-xs font-medium transition-colors cursor-pointer"
-            style="color: var(--nw-text);"
-            role="menuitem"
-            @click="handleAi('claude')"
-          >
-            <span>Ask Claude</span>
-            <ArrowUpRight class="h-3.5 w-3.5 opacity-60" />
-          </button>
-          <button
-            type="button"
-            class="flex w-full items-center justify-between rounded-lg px-2.5 py-2 text-left text-xs font-medium transition-colors cursor-pointer"
-            style="color: var(--nw-text);"
-            role="menuitem"
-            @click="handleAi('gemini')"
-          >
-            <span>Ask Gemini</span>
-            <ArrowUpRight class="h-3.5 w-3.5 opacity-60" />
-          </button>
-          <div class="my-1 border-t" style="border-color: var(--nw-border);" />
-          <button
-            type="button"
-            class="flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-left text-xs font-medium transition-colors cursor-pointer"
-            style="color: var(--nw-text-secondary);"
-            role="menuitem"
-            @click="handleAi('copy')"
-          >
-            <Copy class="h-3.5 w-3.5" />
-            <span>Copy page markdown</span>
-          </button>
-        </div>
-      </div>
 
       <button
         type="button"

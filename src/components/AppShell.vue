@@ -11,6 +11,9 @@ import {
 } from '@/lib/parsers/frameset';
 import { isHomePath, type SearchItem } from '@/lib/parsers/lecture';
 import {
+  isNavigationOnlyDirectory,
+  isNavigationOnlyLecture,
+  isScriptRootPath,
   parseStructuredLecture,
   type StructuredLecture,
 } from '@/lib/parsers/structuredLecture';
@@ -26,6 +29,7 @@ import {
   flattenTreeNodes,
   loadGlobalScriptTree,
   parseHtmlDocToTreeNodes,
+  resolveFirstTopicFileUrl,
   type TreeNode,
 } from '@/lib/siteTree';
 import CommandPalette from './CommandPalette.vue';
@@ -74,6 +78,7 @@ const sidebarTitle = ref('Course Script');
 const treeNodes = ref<TreeNode[]>([]);
 const loadingTree = ref(false);
 const sidebarFromFrameset = ref(false);
+const sidebarFocusPath = ref<string | null>(null);
 const sidebarOpen = ref(true);
 const hasSidebar = computed(() => treeNodes.value.length > 0 || loadingTree.value);
 
@@ -188,13 +193,30 @@ async function handleExpandTreeNode(node: TreeNode) {
   }
 }
 
-function applyDocumentView(doc: Document, url: string, kind: 'lecture' | 'dir') {
+function getUrlPathname(url: string): string {
+  try {
+    return new URL(url).pathname || '/';
+  } catch {
+    return '/';
+  }
+}
+
+function applyDocumentView(
+  doc: Document,
+  url: string,
+  kind: 'lecture' | 'dir',
+  allowNavOnlyRedirect = true
+): boolean {
+  const pathname = getUrlPathname(url);
   currentUrl.value = url;
   errorMessage.value = null;
 
   if (kind === 'dir') {
     const entries = parseApacheEntries(doc, url);
     if (entries.length > 0) {
+      if (allowNavOnlyRedirect && isNavigationOnlyDirectory(entries, pathname)) {
+        return true;
+      }
       viewKind.value = 'dir';
       dirEntries.value = entries;
       structuredLecture.value = null;
@@ -202,13 +224,17 @@ function applyDocumentView(doc: Document, url: string, kind: 'lecture' | 'dir') 
       pageTitle.value = (doc.querySelector('h1')?.textContent || doc.title || 'Directory').trim();
       document.title = pageTitle.value;
       if (!sidebarFromFrameset.value) setDocumentRole('dir');
-      return;
+      return false;
     }
   }
 
   const parsed = parseStructuredLecture(doc, url, {
     pdfPreview: prefs.value.pdfPreview,
   });
+  if (allowNavOnlyRedirect && isNavigationOnlyLecture(parsed, pathname)) {
+    return true;
+  }
+
   viewKind.value = 'lecture';
   dirEntries.value = [];
   structuredLecture.value = parsed;
@@ -218,6 +244,66 @@ function applyDocumentView(doc: Document, url: string, kind: 'lecture' | 'dir') 
   if (!sidebarFromFrameset.value) {
     setDocumentRole(parsed.pageMode === 'portal' ? 'portal' : 'standalone');
   }
+  return false;
+}
+
+async function routeNavOnlyToHome(sourceUrl: string, focusPathname: string) {
+  const wasFromFrameset = sidebarFromFrameset.value;
+  sidebarFromFrameset.value = false;
+
+  // Ensure the full global /script/ tree is loaded so we can select the very top file in the matching topic
+  if (treeNodes.value.length === 0 || wasFromFrameset) {
+    await initGlobalScriptTree();
+  }
+
+  try {
+    const topFileUrl = await resolveFirstTopicFileUrl(treeNodes.value, focusPathname, sourceUrl);
+    if (topFileUrl && getUrlPathname(topFileUrl) !== focusPathname) {
+      const fetched = await fetchPageDocument(topFileUrl);
+      if (fetched.kind !== 'frameset') {
+        sidebarFocusPath.value = null;
+        applyDocumentView(
+          fetched.doc,
+          fetched.url,
+          fetched.kind === 'dir' ? 'dir' : 'lecture',
+          false
+        );
+        try {
+          window.history.replaceState({ nwSpaUrl: fetched.url }, '', fetched.url);
+        } catch {
+          // ignore history restrictions
+        }
+        window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
+        return;
+      }
+    }
+  } catch {
+    // Fall back to homepage below if top file fetch fails
+  }
+
+  sidebarFocusPath.value = focusPathname;
+  const origin = new URL(sourceUrl).origin;
+  const homeUrl = `${origin}/`;
+
+  try {
+    const homePage = await fetchPageDocument(homeUrl);
+    if (homePage.kind !== 'frameset') {
+      applyDocumentView(homePage.doc, homeUrl, 'lecture', false);
+    } else {
+      const fallbackDoc = document.implementation.createHTMLDocument('NW Leonding');
+      applyDocumentView(fallbackDoc, homeUrl, 'lecture', false);
+    }
+  } catch {
+    const fallbackDoc = document.implementation.createHTMLDocument('NW Leonding');
+    applyDocumentView(fallbackDoc, homeUrl, 'lecture', false);
+  }
+
+  try {
+    window.history.replaceState({ nwSpaUrl: homeUrl, nwFocusPath: focusPathname }, '', homeUrl);
+  } catch {
+    // ignore history restrictions
+  }
+  window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
 }
 
 async function bootInitialSnapshot() {
@@ -273,6 +359,7 @@ async function bootInitialSnapshot() {
         }
       };
 
+      let mainWasNavOnly = isScriptRootPath(getUrlPathname(snap.url));
       const tasks: Promise<void>[] = [];
       if (topFrame?.resolvedUrl && topFrame.resolvedUrl !== 'about:blank') {
         tasks.push(loadFrameTree(topFrame.resolvedUrl, false));
@@ -287,13 +374,16 @@ async function bootInitialSnapshot() {
               window.location.assign(mainPage.url);
               return;
             }
-            applyDocumentView(
+            const isNavOnly = applyDocumentView(
               mainPage.doc,
               mainPage.url,
               mainPage.kind === 'dir' ? 'dir' : 'lecture'
             );
+            if (isNavOnly) mainWasNavOnly = true;
           })
         );
+      } else {
+        mainWasNavOnly = true;
       }
 
       await Promise.all(tasks);
@@ -301,6 +391,10 @@ async function bootInitialSnapshot() {
         treeNodes.value = mergedNodes;
       } else {
         await initGlobalScriptTree();
+      }
+
+      if (mainWasNavOnly) {
+        await routeNavOnlyToHome(snap.url, getUrlPathname(snap.url));
       }
     } catch (err) {
       errorMessage.value = err instanceof Error ? err.message : 'Failed to load frameset content.';
@@ -312,7 +406,17 @@ async function bootInitialSnapshot() {
     return;
   }
 
-  applyDocumentView(snap.doc, snap.url, snap.kind === 'dir' ? 'dir' : 'lecture');
+  const initialPath = getUrlPathname(snap.url);
+  const initialIsNavOnly = applyDocumentView(
+    snap.doc,
+    snap.url,
+    snap.kind === 'dir' ? 'dir' : 'lecture'
+  );
+  if (initialIsNavOnly) {
+    await routeNavOnlyToHome(snap.url, initialPath);
+    document.documentElement.setAttribute('data-nw-ready', 'true');
+    return;
+  }
   document.documentElement.setAttribute('data-nw-ready', 'true');
 
   // Always load the global /script/ navigation tree on EVERY page (including /!)
@@ -349,6 +453,7 @@ async function navigate(rawUrl: string, pushHistory = true) {
 
   loading.value = true;
   errorMessage.value = null;
+  sidebarFocusPath.value = null;
 
   try {
     const fetched = await fetchPageDocument(targetUrl.href);
@@ -357,11 +462,15 @@ async function navigate(rawUrl: string, pushHistory = true) {
       if (spec.mainFrame?.resolvedUrl && spec.mainFrame.resolvedUrl !== 'about:blank') {
         const mainPage = await fetchPageDocument(spec.mainFrame.resolvedUrl);
         if (mainPage.kind !== 'frameset') {
-          applyDocumentView(
+          const isNavOnly = applyDocumentView(
             mainPage.doc,
             mainPage.url,
             mainPage.kind === 'dir' ? 'dir' : 'lecture'
           );
+          if (isNavOnly) {
+            await routeNavOnlyToHome(targetUrl.href, targetUrl.pathname);
+            return;
+          }
           if (pushHistory) {
             try {
               window.history.pushState({ nwSpaUrl: mainPage.url }, '', targetUrl.href);
@@ -377,7 +486,15 @@ async function navigate(rawUrl: string, pushHistory = true) {
       return;
     }
 
-    applyDocumentView(fetched.doc, fetched.url, fetched.kind === 'dir' ? 'dir' : 'lecture');
+    const isNavOnly = applyDocumentView(
+      fetched.doc,
+      fetched.url,
+      fetched.kind === 'dir' ? 'dir' : 'lecture'
+    );
+    if (isNavOnly) {
+      await routeNavOnlyToHome(targetUrl.href, targetUrl.pathname);
+      return;
+    }
 
     if (pushHistory) {
       try {
@@ -501,12 +618,10 @@ onUnmounted(() => {
       :resolved-theme="resolvedTheme"
       :has-sidebar="hasSidebar"
       :sidebar-open="sidebarOpen"
-      :can-ask-ai="canAskAi"
       :loading="loading"
       @toggle-sidebar="sidebarOpen = !sidebarOpen"
       @open-search="searchOpen = true"
       @toggle-theme="handleToggleTheme"
-      @ask-ai="handleAskAi"
       @mode-change="handleModeChange"
     />
 
@@ -517,6 +632,7 @@ onUnmounted(() => {
         :title="sidebarTitle"
         :nodes="treeNodes"
         :current-url="currentUrl"
+        :focus-path="sidebarFocusPath"
         :open="sidebarOpen"
         :loading-tree="loadingTree"
         @navigate="navigate($event)"
@@ -526,10 +642,10 @@ onUnmounted(() => {
         @close="sidebarOpen = false"
       />
 
-      <main class="nw-shell-main flex-1 min-w-0 px-6 py-8 sm:px-10">
+      <main class="nw-shell-main flex-1 min-w-0 px-5 py-6 sm:px-8">
         <div
           ref="mainContainerRef"
-          class="nw-main mx-auto w-full space-y-6"
+          class="nw-main mx-auto w-full space-y-5"
         >
           <div
             v-if="errorMessage"

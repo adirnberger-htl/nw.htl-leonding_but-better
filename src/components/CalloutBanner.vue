@@ -9,11 +9,11 @@ defineProps<{
 
 <template>
   <div
-    class="flex items-start gap-3 rounded-xl border px-4 py-3.5"
+    class="flex items-start gap-2.5 rounded-lg border border-l-3 px-3 py-2 text-sm"
     :style="
       data.tone === 'warning'
-        ? 'background: var(--nw-warning-bg); border-color: var(--nw-warning-border);'
-        : 'background: var(--nw-info-bg); border-color: var(--nw-info-border);'
+        ? 'border-color: var(--nw-warning-border); border-left-color: var(--nw-warning-text); background: color-mix(in srgb, var(--nw-warning-bg) 65%, transparent);'
+        : 'border-color: var(--nw-info-border); border-left-color: var(--nw-accent); background: color-mix(in srgb, var(--nw-info-bg) 65%, transparent);'
     "
     role="note"
   >
@@ -28,18 +28,18 @@ defineProps<{
       style="color: var(--nw-accent);"
     />
 
-    <div class="min-w-0 text-sm leading-relaxed">
-      <div
-        class="text-xs font-semibold uppercase tracking-wider mb-0.5"
+    <div class="min-w-0 leading-snug">
+      <span
+        class="mr-1.5 text-xs font-semibold uppercase tracking-wider"
         :style="
           data.tone === 'warning'
             ? 'color: var(--nw-warning-text);'
             : 'color: var(--nw-accent);'
         "
       >
-        {{ data.title }}
-      </div>
-      <div style="color: var(--nw-text);">{{ data.text }}</div>
+        {{ data.title }}:
+      </span>
+      <span style="color: var(--nw-text);">{{ data.text }}</span>
     </div>
   </div>
 </template>

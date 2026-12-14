@@ -15,6 +15,7 @@ const props = defineProps<{
   title: string;
   nodes: TreeNode[];
   currentUrl: string;
+  focusPath?: string | null;
   open: boolean;
   loadingTree: boolean;
 }>();
@@ -63,22 +64,47 @@ const currentPathname = computed(() => {
   }
 });
 
+const effectiveFocusPathname = computed(() => props.focusPath || currentPathname.value);
+
+function normalizePathname(p: string): string {
+  const cleaned = p.replace(/\/+$/, '').toLowerCase();
+  return cleaned || '/';
+}
+
+function nodeMatchesPath(node: TreeNode, targetPathname: string): boolean {
+  if (!node.resolvedUrl) return false;
+  try {
+    const nodePath = normalizePathname(new URL(node.resolvedUrl).pathname);
+    const target = normalizePathname(targetPathname);
+    if (nodePath === '/' || nodePath === '/script') return false;
+    return target === nodePath || target.startsWith(`${nodePath}/`);
+  } catch {
+    return false;
+  }
+}
+
 function nodeContainsPath(node: TreeNode, pathname: string): boolean {
-  if (node.resolvedUrl) {
-    try {
-      const nodePath = new URL(node.resolvedUrl).pathname;
-      if (
-        nodePath !== '/' &&
-        nodePath !== '/script/' &&
-        (pathname === nodePath || (nodePath.endsWith('/') && pathname.startsWith(nodePath)))
-      ) {
-        return true;
-      }
-    } catch {
-      // ignore
+  if (nodeMatchesPath(node, pathname)) return true;
+  return node.children.some((child) => nodeContainsPath(child, pathname));
+}
+
+function expandMatchingDescendants(node: TreeNode, pathname: string): boolean {
+  if (!node.expandable) return false;
+  expandedIds.add(node.id);
+  if (!node.loaded) {
+    if (!loadingIds.has(node.id)) {
+      loadingIds.add(node.id);
+      emit('expand-node', node);
+    }
+    return true; // waiting on lazy load
+  }
+  let waiting = false;
+  for (const child of node.children) {
+    if (child.expandable && nodeContainsPath(child, pathname)) {
+      if (expandMatchingDescendants(child, pathname)) waiting = true;
     }
   }
-  return node.children.some((child) => nodeContainsPath(child, pathname));
+  return waiting;
 }
 
 function isDefaultOpenSection(node: TreeNode): boolean {
@@ -97,21 +123,31 @@ function collapseOtherTopLevel(keepId: string) {
   }
 }
 
+const appliedFocusTarget = ref<string>('');
+const waitingFocusLoad = ref<boolean>(false);
+
 // Accordion default: ONLY ONE top-level section open at a time.
-// Starts with active URL's section if inside one, otherwise ONLY Grundlagen.
+// Opens the folder matching focusPath (from nav-only auto-route) or currentPathname; otherwise ONLY Grundlagen.
 watch(
-  () => [props.nodes, currentPathname.value] as const,
+  () => [props.nodes, effectiveFocusPathname.value] as const,
   ([nodes, pathname]) => {
     if (nodes.length === 0) return;
 
+    const normPath = normalizePathname(pathname);
     const activeTop =
-      pathname !== '/'
+      normPath !== '/' && normPath !== '/script'
         ? nodes.find((n) => n.expandable && nodeContainsPath(n, pathname))
         : undefined;
 
     if (activeTop) {
-      collapseOtherTopLevel(activeTop.id);
-      expandedIds.add(activeTop.id);
+      const isNewFocus = appliedFocusTarget.value !== normPath;
+      if (isNewFocus) {
+        collapseOtherTopLevel(activeTop.id);
+        appliedFocusTarget.value = normPath;
+        waitingFocusLoad.value = expandMatchingDescendants(activeTop, pathname);
+      } else if (waitingFocusLoad.value) {
+        waitingFocusLoad.value = expandMatchingDescendants(activeTop, pathname);
+      }
       for (const n of nodes) initializedIds.add(n.id);
       return;
     }
@@ -219,7 +255,11 @@ defineExpose({ markNodeLoaded });
         <a
           href="https://nw.htl-leonding.ac.at/abgaben/index.php"
           class="nw-shortcut-card flex items-center justify-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-xs font-medium no-underline transition-colors"
-          style="background: var(--nw-surface); border-color: var(--nw-border); color: var(--nw-text-secondary);"
+          :style="
+            currentPathname.toLowerCase().startsWith('/abgaben')
+              ? 'background: var(--nw-accent-soft); border-color: color-mix(in srgb, var(--nw-accent) 35%, transparent); color: var(--nw-accent);'
+              : 'background: var(--nw-surface); border-color: var(--nw-border); color: var(--nw-text-secondary);'
+          "
           title="Open Abgaben portal"
         >
           <FolderUp class="h-3.5 w-3.5" />

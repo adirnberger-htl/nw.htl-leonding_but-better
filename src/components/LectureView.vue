@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { nextTick, onMounted, onUnmounted, ref, watch } from 'vue';
-import { ChevronDown, Hash, Sparkles } from '@lucide/vue';
+import { ArrowUpRight, ChevronDown, Copy, Hash, Sparkles } from '@lucide/vue';
 import type { AiProvider } from '@/lib/ai';
 import type { StructuredLecture } from '@/lib/parsers/structuredLecture';
 import type { ResolvedTheme } from '@/lib/prefs';
@@ -33,6 +33,27 @@ const activeHeadingId = ref<string>(props.lecture.headings[0]?.id || '');
 const markerTop = ref(0);
 const markerHeight = ref(0);
 const markerVisible = ref(false);
+const aiMenuOpen = ref(false);
+const aiWrapRef = ref<HTMLElement | null>(null);
+
+function onDocClick(e: MouseEvent) {
+  if (!aiMenuOpen.value) return;
+  const path = e.composedPath();
+  if (aiWrapRef.value && !path.includes(aiWrapRef.value)) {
+    aiMenuOpen.value = false;
+  }
+}
+
+function onDocKeydown(e: KeyboardEvent) {
+  if (e.key === 'Escape' && aiMenuOpen.value) {
+    aiMenuOpen.value = false;
+  }
+}
+
+function handleAi(provider: AiProvider) {
+  aiMenuOpen.value = false;
+  emit('ask-ai', provider);
+}
 
 function updateTocMarker() {
   const listEl = tocListRef.value;
@@ -92,6 +113,7 @@ function scrollToHeading(id: string) {
 watch(
   () => props.lecture,
   async (nextLecture) => {
+    aiMenuOpen.value = false;
     activeHeadingId.value = nextLecture.headings[0]?.id || '';
     await nextTick();
     updateTocMarker();
@@ -105,6 +127,8 @@ watch(activeHeadingId, () => {
 onMounted(async () => {
   window.addEventListener('scroll', syncActiveHeadingOnScroll, { passive: true });
   window.addEventListener('resize', updateTocMarker, { passive: true });
+  document.addEventListener('click', onDocClick);
+  document.addEventListener('keydown', onDocKeydown);
   await nextTick();
   updateTocMarker();
 });
@@ -112,6 +136,8 @@ onMounted(async () => {
 onUnmounted(() => {
   window.removeEventListener('scroll', syncActiveHeadingOnScroll);
   window.removeEventListener('resize', updateTocMarker);
+  document.removeEventListener('click', onDocClick);
+  document.removeEventListener('keydown', onDocKeydown);
 });
 
 defineExpose({
@@ -125,18 +151,18 @@ defineExpose({
     <!-- Open Editorial Reading Column (no trapping outer boxes) -->
     <article ref="articleRef" class="nw-lecture-article min-w-0 flex-1 pb-16">
       <!-- Open Page Header -->
-      <header class="border-b pb-6 mb-8" style="border-color: var(--nw-border);">
-        <div class="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
+      <header class="border-b pb-4 mb-6" style="border-color: var(--nw-border);">
+        <div class="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
           <div class="min-w-0">
             <div
-              class="text-xs font-semibold uppercase tracking-wider"
+              class="text-[11px] font-semibold uppercase tracking-wider"
               style="color: var(--nw-accent);"
             >
               {{ lecture.eyebrow }}
             </div>
 
             <h1
-              class="mt-2 text-3xl sm:text-4xl font-bold tracking-tight leading-tight"
+              class="mt-1 text-2xl sm:text-3xl font-bold tracking-tight leading-tight"
               style="color: var(--nw-text);"
             >
               {{ lecture.title }}
@@ -144,31 +170,77 @@ defineExpose({
 
             <p
               v-if="lecture.subtitle"
-              class="mt-2 text-base"
+              class="mt-1 text-sm"
               style="color: var(--nw-text-secondary);"
             >
               {{ lecture.subtitle }}
             </p>
           </div>
 
-          <div v-if="lecture.isContentPage" class="flex items-center gap-2 shrink-0 sm:pt-1">
+          <div v-if="lecture.isContentPage" ref="aiWrapRef" class="relative shrink-0 sm:pt-1">
             <button
               type="button"
-              class="inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-medium cursor-pointer transition-colors"
-              style="background: var(--nw-accent-soft); border-color: color-mix(in srgb, var(--nw-accent) 30%, transparent); color: var(--nw-accent);"
-              @click="emit('ask-ai', 'claude')"
+              class="nw-btn nw-btn-ai inline-flex h-8 items-center gap-1.5 rounded-lg border px-3 text-xs font-semibold transition-all cursor-pointer"
+              aria-haspopup="menu"
+              :aria-expanded="aiMenuOpen"
+              @click="aiMenuOpen = !aiMenuOpen"
             >
               <Sparkles class="h-3.5 w-3.5" />
-              <span>Explain with Claude</span>
+              <span>Ask AI</span>
+              <ChevronDown
+                class="h-3.5 w-3.5 opacity-80 transition-transform"
+                :class="aiMenuOpen ? 'rotate-180' : ''"
+              />
             </button>
-            <button
-              type="button"
-              class="inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-medium cursor-pointer transition-colors"
-              style="background: var(--nw-surface); border-color: var(--nw-border-strong); color: var(--nw-text-secondary);"
-              @click="emit('ask-ai', 'gemini')"
+
+            <div
+              class="nw-ai-menu absolute left-0 sm:left-auto sm:right-0 z-20 mt-1.5 w-52 rounded-xl border p-1.5 shadow-2xl transition-all"
+              :class="
+                aiMenuOpen
+                  ? 'opacity-100 pointer-events-auto translate-y-0'
+                  : 'opacity-0 pointer-events-none -translate-y-1'
+              "
+              style="background: var(--nw-surface-elevated); border-color: var(--nw-border-strong);"
+              role="menu"
             >
-              <span>Gemini</span>
-            </button>
+              <button
+                type="button"
+                class="nw-ai-item nw-ai-item-claude flex w-full items-center justify-between rounded-lg px-2.5 py-2 text-left text-xs font-medium transition-colors cursor-pointer"
+                style="color: var(--nw-text);"
+                role="menuitem"
+                @click="handleAi('claude')"
+              >
+                <span class="flex items-center gap-2">
+                  <span class="nw-ai-dot-claude h-2 w-2 rounded-full shrink-0" />
+                  <span>Ask Claude</span>
+                </span>
+                <ArrowUpRight class="h-3.5 w-3.5 opacity-60" />
+              </button>
+              <button
+                type="button"
+                class="nw-ai-item nw-ai-item-gemini flex w-full items-center justify-between rounded-lg px-2.5 py-2 text-left text-xs font-medium transition-colors cursor-pointer"
+                style="color: var(--nw-text);"
+                role="menuitem"
+                @click="handleAi('gemini')"
+              >
+                <span class="flex items-center gap-2">
+                  <span class="nw-ai-dot-gemini h-2 w-2 rounded-full shrink-0" />
+                  <span>Ask Gemini</span>
+                </span>
+                <ArrowUpRight class="h-3.5 w-3.5 opacity-60" />
+              </button>
+              <div class="my-1 border-t" style="border-color: var(--nw-border);" />
+              <button
+                type="button"
+                class="nw-ai-item flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-left text-xs font-medium transition-colors cursor-pointer"
+                style="color: var(--nw-text-secondary);"
+                role="menuitem"
+                @click="handleAi('copy')"
+              >
+                <Copy class="h-3.5 w-3.5" />
+                <span>Copy page markdown</span>
+              </button>
+            </div>
           </div>
         </div>
       </header>
@@ -211,20 +283,20 @@ defineExpose({
       </details>
 
       <!-- Open Flowing Sections (no outer boxes) -->
-      <div class="space-y-10">
+      <div class="space-y-7">
         <section
           v-for="sec in lecture.sections"
           :key="sec.id"
-          class="space-y-5"
+          class="space-y-3.5"
         >
           <div
             v-if="sec.heading"
             :id="sec.heading.anchorId"
-            class="scroll-mt-20 border-b pb-2"
+            class="scroll-mt-20 border-b pb-1.5"
             style="border-color: var(--nw-border);"
           >
             <h2
-              class="group flex items-center gap-2 text-xl sm:text-2xl font-bold tracking-tight"
+              class="group flex items-center gap-2 text-lg sm:text-xl font-bold tracking-tight"
               style="color: var(--nw-text);"
             >
               <span>{{ sec.heading.text }}</span>
@@ -232,7 +304,7 @@ defineExpose({
             </h2>
           </div>
 
-          <div class="space-y-5">
+          <div class="space-y-3.5">
             <template v-for="block in sec.blocks" :key="block.id">
               <div
                 v-if="block.type === 'heading'"
@@ -261,10 +333,19 @@ defineExpose({
               />
 
               <NavLinkGrid
-                v-else-if="block.type === 'navGrid' && block.items.some((i) => i.isExternal || Boolean(i.fileMeta))"
-                :items="block.items.filter((i) => i.isExternal || Boolean(i.fileMeta))"
+                v-else-if="
+                  block.type === 'navGrid' &&
+                  (lecture.isDynamicApp ||
+                    block.items.some((i) => i.isExternal || i.isDynamicApp || Boolean(i.fileMeta)))
+                "
+                :items="
+                  lecture.isDynamicApp
+                    ? block.items
+                    : block.items.filter((i) => i.isExternal || i.isDynamicApp || Boolean(i.fileMeta))
+                "
                 :current-url="currentUrl"
                 :pdf-preview="pdfPreview"
+                :compact="lecture.isDynamicApp"
                 @preview-pdf="(url, title) => emit('preview-pdf', url, title)"
               />
 

@@ -179,6 +179,32 @@ export function isSafeMediaUrl(url: string | null | undefined, allowPngDataUrl =
   }
 }
 
+export function isDynamicAppPath(pathname: string | null | undefined): boolean {
+  if (!pathname) return false;
+  return /\/abgaben\b/i.test(pathname) || /\.php$/i.test(pathname);
+}
+
+export function isDynamicAppUrl(href: string | null | undefined, baseUrl: string): boolean {
+  if (
+    !href ||
+    href.startsWith('#') ||
+    href.startsWith('javascript:') ||
+    href.startsWith('mailto:') ||
+    href.startsWith('tel:')
+  ) {
+    return false;
+  }
+  try {
+    const base = new URL(baseUrl);
+    const target = new URL(href, base);
+    if (target.protocol !== 'http:' && target.protocol !== 'https:') return false;
+    if (target.origin !== base.origin) return false;
+    return isDynamicAppPath(target.pathname);
+  } catch {
+    return false;
+  }
+}
+
 export function isSpaNavigableUrl(href: string | null | undefined, baseUrl: string): boolean {
   if (
     !href ||
@@ -195,7 +221,7 @@ export function isSpaNavigableUrl(href: string | null | undefined, baseUrl: stri
     if (target.protocol !== 'http:' && target.protocol !== 'https:') return false;
     if (target.origin !== base.origin) return false;
     // Dynamic PHP submission portal should load natively
-    if (/\/abgaben\b/i.test(target.pathname) || /\.php$/i.test(target.pathname)) {
+    if (isDynamicAppPath(target.pathname)) {
       return false;
     }
     // Non-HTML downloadable files should not be fetched as SPA views

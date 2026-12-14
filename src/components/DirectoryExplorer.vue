@@ -87,24 +87,16 @@ function iconForFile(href: string) {
 
 <template>
   <section class="w-full space-y-5">
-    <!-- Folder Files Header -->
-    <header
-      class="nw-dir-header rounded-2xl border p-6"
-      style="background: linear-gradient(180deg, var(--nw-surface-elevated) 0%, var(--nw-surface) 100%); border-color: var(--nw-border-strong);"
-    >
-      <div class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-        <div class="flex items-center gap-3.5 min-w-0">
-          <div
-            class="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border"
-            style="background: var(--nw-accent-soft); border-color: color-mix(in srgb, var(--nw-accent) 30%, transparent); color: var(--nw-accent);"
-          >
-            <FolderOpen class="h-5 w-5" />
-          </div>
+    <!-- Open Editorial Folder Header (no outer card box) -->
+    <header class="nw-dir-header border-b pb-4" style="border-color: var(--nw-border);">
+      <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <div class="flex items-center gap-2.5 min-w-0">
+          <FolderOpen class="h-5 w-5 shrink-0" style="color: var(--nw-accent);" />
           <div class="min-w-0">
             <h1 class="nw-dir-title truncate text-2xl font-bold tracking-tight" style="color: var(--nw-text);">
               {{ cleanPathTitle }}
             </h1>
-            <p class="mt-0.5 text-xs" style="color: var(--nw-text-secondary);">
+            <p class="text-xs" style="color: var(--nw-text-secondary);">
               {{ downloadableFiles.length }} {{ downloadableFiles.length === 1 ? 'file' : 'files' }}
               <span v-if="topicCount > 0"> · Select subtopics from the left sidebar</span>
             </p>
@@ -113,10 +105,10 @@ function iconForFile(href: string) {
 
         <div v-if="downloadableFiles.length > 0" class="flex items-center gap-2">
           <div
-            class="flex items-center gap-2 rounded-xl border px-3 py-2 flex-1 sm:w-60"
-            style="background: var(--nw-bg); border-color: var(--nw-border-strong);"
+            class="flex items-center gap-2 rounded-lg border px-2.5 py-1.5 flex-1 sm:w-56"
+            style="background: var(--nw-surface); border-color: var(--nw-border-strong);"
           >
-            <Search class="h-4 w-4 shrink-0" style="color: var(--nw-text-muted);" />
+            <Search class="h-3.5 w-3.5 shrink-0" style="color: var(--nw-text-muted);" />
             <input
               v-model="query"
               type="search"
@@ -197,12 +189,12 @@ function iconForFile(href: string) {
       <!-- List View -->
       <div
         v-if="viewMode === 'list'"
-        class="nw-dir-list overflow-hidden rounded-xl border"
-        style="background: var(--nw-surface); border-color: var(--nw-border-strong);"
+        class="nw-dir-list overflow-hidden rounded-lg border"
+        style="background: var(--nw-surface); border-color: var(--nw-border);"
       >
         <div
-          class="nw-dir-row nw-dir-head grid grid-cols-[1fr_auto_auto] items-center gap-4 border-b px-4 py-2.5 text-[11px] font-semibold uppercase tracking-wider"
-          style="background: var(--nw-surface-elevated); border-color: var(--nw-border); color: var(--nw-text-muted);"
+          class="nw-dir-row nw-dir-head grid grid-cols-[1fr_auto_auto] items-center gap-4 border-b px-3 py-2 text-[11px] font-semibold uppercase tracking-wider"
+          style="background: var(--nw-surface-elevated); border-color: var(--nw-border); color: var(--nw-text-secondary);"
         >
           <span>File</span>
           <span class="nw-dir-date hidden sm:inline w-36 text-right">Modified</span>
@@ -211,7 +203,7 @@ function iconForFile(href: string) {
 
         <div
           v-if="visibleFiles.length === 0"
-          class="px-4 py-10 text-center text-sm"
+          class="px-3 py-8 text-center text-sm"
           style="color: var(--nw-text-muted);"
         >
           No files match current filter.
@@ -220,7 +212,7 @@ function iconForFile(href: string) {
         <div
           v-for="item in visibleFiles"
           :key="item.href"
-          class="nw-dir-row grid grid-cols-[1fr_auto_auto] items-center gap-4 border-b px-4 py-3 text-sm last:border-b-0 transition-colors"
+          class="nw-dir-row grid grid-cols-[1fr_auto_auto] items-center gap-4 border-b last:border-b-0 px-3 py-2 text-sm transition-colors"
           style="border-color: var(--nw-border);"
         >
           <div class="nw-dir-name flex items-center gap-2.5 min-w-0">

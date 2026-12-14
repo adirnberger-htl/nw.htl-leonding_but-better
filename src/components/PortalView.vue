@@ -44,7 +44,9 @@ const filteredSections = computed<LectureSection[]>(() => {
     const blocks: LectureBlock[] = [];
     for (const blk of sec.blocks) {
       if (blk.type === 'navGrid') {
-        const externalOrFiles = blk.items.filter((i) => i.isExternal || Boolean(i.fileMeta));
+        const externalOrFiles = blk.items.filter(
+          (i) => i.isExternal || i.isDynamicApp || Boolean(i.fileMeta)
+        );
         if (externalOrFiles.length > 0) {
           blocks.push({ ...blk, items: externalOrFiles });
         }

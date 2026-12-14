@@ -4,12 +4,24 @@ import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import { extractCleanMarkdown } from '@/lib/ai';
 import { decodeHtmlBuffer } from '@/lib/fetcher';
-import { getFileMeta, isSpaNavigableUrl, resolveLegacyUrl } from '@/lib/fileMeta';
+import { getFileMeta, isDynamicAppPath, isDynamicAppUrl, isSpaNavigableUrl, resolveLegacyUrl } from '@/lib/fileMeta';
 import { isApacheDirectory, parseApacheEntries } from '@/lib/parsers/apache';
 import { collectFramesetSpec, isFramesetDocument, parseSidebarMenu } from '@/lib/parsers/frameset';
 import { transformLectureDocument } from '@/lib/parsers/lecture';
-import { detectCodeLanguage, parseStructuredLecture } from '@/lib/parsers/structuredLecture';
-import { flattenTreeNodes, formatNavLabel, parseHtmlDocToTreeNodes } from '@/lib/siteTree';
+import {
+  detectCodeLanguage,
+  isNavigationOnlyDirectory,
+  isNavigationOnlyLecture,
+  isScriptRootPath,
+  parseStructuredLecture,
+} from '@/lib/parsers/structuredLecture';
+import {
+  flattenTreeNodes,
+  formatNavLabel,
+  parseHtmlDocToTreeNodes,
+  resolveFirstTopicFileUrl,
+  type TreeNode,
+} from '@/lib/siteTree';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const fixturesDir = path.join(__dirname, 'fixtures');
@@ -328,5 +340,205 @@ describe('Global /script/ site tree parser', () => {
     expect(loginNode?.label).toBe('Zum Login');
     expect(loginNode?.resolvedUrl).toBe('https://nw.htl-leonding.ac.at/abgaben/index.php');
     expect(loginNode?.isExternal).toBe(false);
+  });
+
+  it('parses /abgaben/index.php?act=main with dynamic nav links, forms, and status tints (no Ask AI)', () => {
+    const base = 'https://nw.htl-leonding.ac.at/abgaben/index.php?act=main';
+    expect(isDynamicAppPath('/abgaben/index.php')).toBe(true);
+    expect(isDynamicAppUrl('index.php?act=upload', base)).toBe(true);
+    expect(isSpaNavigableUrl('index.php?act=upload', base)).toBe(false);
+
+    const doc = parseFixture('abgaben-main.html');
+    const parsed = parseStructuredLecture(doc, base, { pdfPreview: true });
+
+    expect(parsed.isDynamicApp).toBe(true);
+    expect(parsed.pageMode).toBe('lecture');
+    expect(parsed.isContentPage).toBe(false);
+    expect(parsed.eyebrow).toBe('ABGABEN · PORTAL');
+
+    const navBlock = parsed.blocks.find((b) => b.type === 'navGrid');
+    expect(navBlock?.type).toBe('navGrid');
+    if (navBlock?.type === 'navGrid') {
+      expect(navBlock.items.map((i) => i.label)).toContain('Neue Abgabe');
+      expect(navBlock.items.every((i) => i.isDynamicApp)).toBe(true);
+    }
+
+    const tableBlock = parsed.blocks.find((b) => b.type === 'table');
+    expect(tableBlock?.type).toBe('table');
+    if (tableBlock?.type === 'table') {
+      expect(tableBlock.data.isData).toBe(true);
+      const statusValues = tableBlock.data.rows.flatMap((r) =>
+        r.cells.map((c) => c.getAttribute('data-nw-status')).filter(Boolean)
+      );
+      expect(statusValues).toContain('ok');
+      expect(statusValues).toContain('err');
+      const rowForm = tableBlock.data.rows[1]?.cells[3]?.querySelector('form');
+      expect(rowForm?.getAttribute('action')).toBe(
+        'https://nw.htl-leonding.ac.at/abgaben/index.php?act=upload'
+      );
+    }
+
+    const formProse = parsed.blocks.find(
+      (b) => b.type === 'prose' && Boolean(b.node.querySelector('form'))
+    );
+    expect(formProse).toBeTruthy();
+    if (formProse?.type === 'prose') {
+      const form = formProse.node.querySelector('form');
+      expect(form?.getAttribute('action')).toBe(
+        'https://nw.htl-leonding.ac.at/abgaben/index.php?act=submit'
+      );
+      expect(formProse.node.querySelector('table.nw-form-table')).toBeTruthy();
+    }
+  });
+
+  it('classifies /script/ and navigation-only directories/pages for homepage auto-routing', () => {
+    expect(isScriptRootPath('/script/')).toBe(true);
+    expect(isScriptRootPath('/script')).toBe(true);
+    expect(isScriptRootPath('/script/index.html')).toBe(true);
+    expect(isScriptRootPath('/script/mGrundlagen/')).toBe(false);
+
+    // Directory with only folders & HTML pages -> navigation-only
+    const navOnlyDirDoc = new DOMParser().parseFromString(
+      `<html><body><h1>Index of /script/mRouting</h1><pre>
+        <a href="../">Parent Directory</a> -
+        <a href="ospf.html">ospf.html</a> 2026-10-12 09:15 12K
+        <a href="bgp/">bgp/</a> 2026-10-12 09:15 -
+      </pre></body></html>`,
+      'text/html'
+    );
+    const navEntries = parseApacheEntries(
+      navOnlyDirDoc,
+      'https://nw.htl-leonding.ac.at/script/mRouting/'
+    );
+    expect(isNavigationOnlyDirectory(navEntries, '/script/mRouting/')).toBe(true);
+
+    // Directory with downloadable PDFs -> NOT navigation-only (keep DirectoryExplorer)
+    const fileDirDoc = parseFixture('index-dir.html');
+    const fileEntries = parseApacheEntries(fileDirDoc, 'https://nw.htl-leonding.ac.at/nw/3bhif/');
+    expect(isNavigationOnlyDirectory(fileEntries, '/nw/3bhif/')).toBe(false);
+
+    // HTML menu-only portal page -> navigation-only
+    const navHtmlDoc = new DOMParser().parseFromString(
+      `<html><head><title>Routing</title></head><body>
+        <h1>Routing</h1>
+        <ul>
+          <li><a href="ospf.html">OSPF</a></li>
+          <li><a href="bgp.html">BGP</a></li>
+          <li><a href="rip.html">RIP</a></li>
+        </ul>
+      </body></html>`,
+      'text/html'
+    );
+    const parsedNav = parseStructuredLecture(
+      navHtmlDoc,
+      'https://nw.htl-leonding.ac.at/script/mRouting/index.html',
+      { pdfPreview: true }
+    );
+    expect(isNavigationOnlyLecture(parsedNav, '/script/mRouting/index.html')).toBe(true);
+
+    // HTML table-of-topics index page (e.g. /script/mGrundlagen/ with 3-column table + short descriptions + tiny icon)
+    const tableNavDoc = new DOMParser().parseFromString(
+      `<html><head><title>Grundlagen</title></head><body>
+        <h1>Grundlagen</h1>
+        <img width="16" height="16" src="bullet.gif" alt="">
+        <table>
+          <tr><th>Nr</th><th>Kapitel</th><th>Hinweis</th></tr>
+          <tr><td>1</td><td><a href="osi.html">OSI-Referenzmodell</a></td><td>Basis</td></tr>
+          <tr><td>2</td><td><a href="tcp.html">TCP/IP Grundlagen</a></td><td>Basis</td></tr>
+          <tr><td>3</td><td><a href="subnet.html">IPv4 Subnetting</a></td><td>Übung</td></tr>
+        </table>
+      </body></html>`,
+      'text/html'
+    );
+    const parsedTableNav = parseStructuredLecture(
+      tableNavDoc,
+      'https://nw.htl-leonding.ac.at/script/mGrundlagen/',
+      { pdfPreview: true }
+    );
+    expect(isNavigationOnlyLecture(parsedTableNav, '/script/mGrundlagen/')).toBe(true);
+
+    // Real lecture page -> NOT navigation-only
+    const lectureDoc = parseFixture('lecture.html');
+    const parsedLecture = parseStructuredLecture(
+      lectureDoc,
+      'https://nw.htl-leonding.ac.at/script/mGrundlagen/routing.html',
+      { pdfPreview: true }
+    );
+    expect(isNavigationOnlyLecture(parsedLecture, '/script/mGrundlagen/routing.html')).toBe(false);
+  });
+
+  it('resolves the very top selectable file in the matching topic folder (or Grundlagen on /script/)', async () => {
+    const base = 'https://nw.htl-leonding.ac.at/script/';
+    const nodes: TreeNode[] = [
+      {
+        id: 'grundlagen',
+        label: 'Grundlagen',
+        href: 'mGrundlagen/',
+        resolvedUrl: 'https://nw.htl-leonding.ac.at/script/mGrundlagen/',
+        kind: 'folder',
+        fileMeta: null,
+        isExternal: false,
+        expandable: true,
+        loaded: true,
+        children: [
+          {
+            id: 'g-1',
+            label: '01 OSI',
+            href: '01-osi.html',
+            resolvedUrl: 'https://nw.htl-leonding.ac.at/script/mGrundlagen/01-osi.html',
+            kind: 'page',
+            fileMeta: null,
+            isExternal: false,
+            expandable: false,
+            loaded: true,
+            children: [],
+          },
+        ],
+      },
+      {
+        id: 'routing',
+        label: 'Routing',
+        href: 'mRouting/',
+        resolvedUrl: 'https://nw.htl-leonding.ac.at/script/mRouting/',
+        kind: 'folder',
+        fileMeta: null,
+        isExternal: false,
+        expandable: true,
+        loaded: true,
+        children: [
+          {
+            id: 'r-1',
+            label: '01 OSPF',
+            href: 'ospf.html',
+            resolvedUrl: 'https://nw.htl-leonding.ac.at/script/mRouting/ospf.html',
+            kind: 'page',
+            fileMeta: null,
+            isExternal: false,
+            expandable: false,
+            loaded: true,
+            children: [],
+          },
+          {
+            id: 'r-2',
+            label: '02 BGP',
+            href: 'bgp.html',
+            resolvedUrl: 'https://nw.htl-leonding.ac.at/script/mRouting/bgp.html',
+            kind: 'page',
+            fileMeta: null,
+            isExternal: false,
+            expandable: false,
+            loaded: true,
+            children: [],
+          },
+        ],
+      },
+    ];
+
+    expect(await resolveFirstTopicFileUrl(nodes, '/script/', base)).toBe(
+      'https://nw.htl-leonding.ac.at/script/mGrundlagen/01-osi.html'
+    );
+    expect(await resolveFirstTopicFileUrl(nodes, '/script/mRouting/', base)).toBe(
+      'https://nw.htl-leonding.ac.at/script/mRouting/ospf.html'
+    );
   });
 });
