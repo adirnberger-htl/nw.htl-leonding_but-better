@@ -21,24 +21,19 @@ Runs locally in your browser — your login (Basic Auth), downloads, and links s
 
 ## Quick Setup (30 seconds)
 
-The **`release`** branch contains only the clean extension files (no tests or dev clutter).
+### 1. Download the latest release
 
-### 1. Get the `release` branch
+Go to [**GitHub Releases**](https://github.com/adirnberger-htl/nw.htl-leonding_but-better/releases/latest):
 
-**Option A — Clone with git (recommended for easy updates):**
-```bash
-git clone -b release --single-branch https://github.com/adirnberger-htl/nw.htl-leonding_but-better.git nw-leonding-modern
-```
+- **Chrome / Brave / Edge / Opera / Arc:** Download `nw-leonding-modern-*-chrome.zip` and unzip it.
+- **Firefox:** Download `nw-leonding-modern-*-firefox.zip` (or install from Firefox Add-ons once AMO review completes).
 
-**Option B — Download ZIP:**  
-Download [**`release.zip`**](https://github.com/adirnberger-htl/nw.htl-leonding_but-better/archive/refs/heads/release.zip) and unzip it.
-
-### 2. Load into your browser (Developer Mode)
+### 2. Load into your browser
 
 **Chrome / Brave / Edge / Opera / Arc**
 1. Open `chrome://extensions` (or `edge://extensions` / `brave://extensions`)
 2. Turn on **Developer mode** (top right)
-3. Click **Load unpacked** and select the `nw-leonding-modern` folder *(or the unzipped `nw.htl-leonding_but-better-release` folder)*
+3. Click **Load unpacked** and select the unzipped folder
 4. Open [`https://nw.htl-leonding.ac.at/`](https://nw.htl-leonding.ac.at/) — done!
 
 **Firefox**
@@ -46,7 +41,7 @@ Download [**`release.zip`**](https://github.com/adirnberger-htl/nw.htl-leonding_
 - **Manual / Temporary (Developer Mode):**
   1. Open `about:debugging#/runtime/this-firefox`
   2. Click **Load Temporary Add-on…**
-  3. Select `manifest.json` inside the folder
+  3. Select `nw-leonding-modern-*-firefox.zip` (or `manifest.json` after unzipping)
 
 ---
 
@@ -72,14 +67,7 @@ Download [**`release.zip`**](https://github.com/adirnberger-htl/nw.htl-leonding_
 
 ## Updating
 
-If you cloned the `release` branch:
-```bash
-cd nw-leonding-modern
-git pull
-```
-Then open `chrome://extensions` and click the **Reload** icon on **NW Leonding — Modern**.
-
-*(If you downloaded the ZIP, re-download `release.zip`, replace the folder contents, and click **Reload**.)*
+Download the newest ZIP from [**GitHub Releases**](https://github.com/adirnberger-htl/nw.htl-leonding_but-better/releases/latest), replace the unzipped folder contents, and click **Reload** in `chrome://extensions`.
 
 ---
 

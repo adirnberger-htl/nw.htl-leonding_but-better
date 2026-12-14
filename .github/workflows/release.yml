@@ -1,0 +1,45 @@
+name: Create GitHub Release
+
+on:
+  push:
+    tags:
+      - 'v*'
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: 'npm'
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Typecheck & run unit tests
+        run: |
+          npm run typecheck
+          npm run test:unit
+
+      - name: Build Chrome & Firefox MV3 release zips
+        run: |
+          npm run zip
+          npm run build:firefox
+
+      - name: Publish GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          generate_release_notes: true
+          files: |
+            .output/nw-leonding-modern-*-chrome.zip
+            dist/nw-leonding-modern-*-firefox.zip
+            dist/nw-leonding-modern-*-sources.zip
