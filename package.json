@@ -6,11 +6,32 @@
   "license": "MIT",
   "description": "Dev tooling for linting, testing, and packaging NW Leonding — Modern for Firefox Add-ons (AMO).",
   "scripts": {
-    "test": "node test/verify.mjs",
+    "postinstall": "wxt prepare",
+    "dev": "wxt",
+    "dev:firefox": "wxt -b firefox --mv3",
+    "build": "wxt build",
+    "build:firefox": "node scripts/build-firefox.mjs",
     "lint:firefox": "node scripts/build-firefox.mjs --lint-only",
-    "build:firefox": "node scripts/build-firefox.mjs"
+    "zip": "wxt zip",
+    "zip:firefox": "wxt zip -b firefox --mv3",
+    "typecheck": "vue-tsc --noEmit",
+    "test:unit": "vitest run",
+    "test:e2e": "node test/verify.mjs",
+    "test": "vitest run && node test/verify.mjs"
   },
   "devDependencies": {
-    "web-ext": "^10.9.0"
+    "@tailwindcss/vite": "^4.3.5",
+    "@wxt-dev/module-vue": "^1.0.3",
+    "happy-dom": "^21.0.4",
+    "tailwindcss": "^4.3.5",
+    "typescript": "^6.0.3",
+    "vitest": "^5.1.2",
+    "vue-tsc": "^3.4.1",
+    "web-ext": "^10.9.0",
+    "wxt": "^0.21.5"
+  },
+  "dependencies": {
+    "@lucide/vue": "^1.91.0",
+    "vue": "^3.5.47"
   }
 }

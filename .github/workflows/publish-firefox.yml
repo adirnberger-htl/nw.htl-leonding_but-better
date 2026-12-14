@@ -25,42 +25,52 @@ jobs:
           node-version: '24'
           cache: 'npm'
 
-      - name: Install dev dependencies
+      - name: Install dependencies
         run: npm ci
 
-      - name: Verify manifest version matches git tag
+      - name: Verify package version matches git tag
         if: startsWith(github.ref, 'refs/tags/v')
         run: |
           TAG_VERSION="${GITHUB_REF_NAME#v}"
-          MANIFEST_VERSION="$(node -p "JSON.parse(require('fs').readFileSync('manifest.json', 'utf8')).version")"
-          echo "Tag version:      $TAG_VERSION"
-          echo "Manifest version: $MANIFEST_VERSION"
-          if [ "$TAG_VERSION" != "$MANIFEST_VERSION" ]; then
-            echo "::error::Tag version ($TAG_VERSION) does not match manifest.json version ($MANIFEST_VERSION)."
+          PKG_VERSION="$(node -p "JSON.parse(require('fs').readFileSync('package.json', 'utf8')).version")"
+          echo "Tag version:     $TAG_VERSION"
+          echo "Package version: $PKG_VERSION"
+          if [ "$TAG_VERSION" != "$PKG_VERSION" ]; then
+            echo "::error::Tag version ($TAG_VERSION) does not match package.json version ($PKG_VERSION)."
             exit 1
           fi
 
-      - name: Syntax-check JS & verify zero innerHTML
+      - name: Typecheck & run unit tests
+        run: |
+          npm run typecheck
+          npm run test:unit
+
+      - name: Verify zero innerHTML / v-html in authored src/
         run: |
           node -e "
             const fs = require('node:fs');
-            const { execFileSync } = require('node:child_process');
-            const files = ['src/early.js', 'src/content.js', 'src/ai-bridge.js', 'src/popup/popup.js'];
-            for (const f of files) {
-              execFileSync(process.execPath, ['--check', f], { stdio: 'inherit' });
-              if (/\.innerHTML\b/.test(fs.readFileSync(f, 'utf8'))) {
-                throw new Error('Disallowed innerHTML in ' + f);
+            const path = require('node:path');
+            function walk(dir) {
+              return fs.readdirSync(dir, { withFileTypes: true }).flatMap((d) => {
+                const p = path.join(dir, d.name);
+                return d.isDirectory() ? walk(p) : [p];
+              });
+            }
+            for (const f of walk('src').filter((p) => /\.(ts|vue|js)$/.test(p))) {
+              const txt = fs.readFileSync(f, 'utf8');
+              if (/\.innerHTML\b|\bv-html\b/.test(txt)) {
+                throw new Error('Disallowed innerHTML/v-html in ' + f);
               }
             }
           "
 
-      - name: Stage, lint (--warnings-as-errors), and build Firefox package
+      - name: Build, lint, and package Firefox MV3 + sources zip
         run: npm run build:firefox
 
-      - name: Upload built extension archive
+      - name: Upload built extension & AMO source archives
         uses: actions/upload-artifact@v4
         with:
-          name: firefox-extension-zip
+          name: firefox-extension-artifacts
           path: dist/*.zip
           if-no-files-found: error
 
@@ -74,10 +84,12 @@ jobs:
             echo "::error::Missing AMO_JWT_ISSUER or AMO_JWT_SECRET repository secrets."
             exit 1
           fi
+          PKG_VERSION="$(node -p "JSON.parse(require('fs').readFileSync('package.json', 'utf8')).version")"
           npx web-ext sign \
-            --source-dir=dist/firefox-stage \
+            --source-dir=.output/firefox-mv3 \
             --artifacts-dir=dist/signed \
             --channel=listed \
             --amo-metadata=store/amo-metadata.json \
+            --upload-source-code="dist/nw-leonding-modern-${PKG_VERSION}-sources.zip" \
             --api-key="$AMO_JWT_ISSUER" \
             --api-secret="$AMO_JWT_SECRET"

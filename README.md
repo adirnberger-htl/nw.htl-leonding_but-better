@@ -80,3 +80,17 @@ git pull
 Then open `chrome://extensions` and click the **Reload** icon on **NW Leonding — Modern**.
 
 *(If you downloaded the ZIP, re-download `release.zip`, replace the folder contents, and click **Reload**.)*
+
+---
+
+## Development (WXT + Vue 3 + TypeScript + Tailwind)
+
+```bash
+npm install
+npm run dev           # Chrome MV3 dev server (HMR)
+npm run dev:firefox   # Firefox MV3 dev server (HMR)
+npm run build         # Production Chrome MV3 -> .output/chrome-mv3
+npm run build:firefox # Production Firefox MV3 + web-ext lint + AMO zips -> dist/
+npm run typecheck     # vue-tsc strict check
+npm test              # Vitest unit tests + headless Chromium E2E suite
+```
